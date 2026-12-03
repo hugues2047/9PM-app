@@ -1,0 +1,15 @@
+{
+  // 9PM : site statique (public/) + petite API (src/worker.js)
+  "name": "9pm-app",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true }
+  // Secret à ajouter dans Cloudflare (Settings > Variables and Secrets) : STRIPE_KEY
+  // = clé restreinte Stripe en lecture seule (Checkout Sessions, Customers, Subscriptions).
+}

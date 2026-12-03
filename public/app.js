@@ -40,9 +40,39 @@ const S = {
 };
 
 const unlocked = () => !PAY.annual || store.get("unlocked", false);
-if (new URLSearchParams(location.search).get("paid") === "1") { store.set("unlocked", true); history.replaceState({}, "", location.pathname); }
+const PORTAL = "https://billing.stripe.com/p/login/eVq6oG31o53J21uaTU2sM01"; // portail client Stripe (connexion par e-mail)
+const CONTACT = "hugues2047@gmail.com";
 
-fetch("questions.json?v=4").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); });
+// Retour de Stripe : on vérifie la session côté serveur (/api/verify) avant de débloquer.
+async function checkReturn() {
+  const p = new URLSearchParams(location.search), sid = p.get("session_id"), paid = p.get("paid") === "1";
+  if (!sid && !paid) return;
+  history.replaceState({}, "", location.pathname);
+  try {
+    const r = await fetch("/api/verify?session_id=" + encodeURIComponent(sid || ""));
+    const d = await r.json();
+    if (d.ok === true) { store.set("unlocked", true); if (d.customer) store.set("customer", d.customer); }
+    else if (d.ok === null && paid) store.set("unlocked", true); // API pas encore configurée : déblocage simple
+  } catch (e) { if (paid) store.set("unlocked", true); }
+}
+async function restore(done) {
+  $modal.innerHTML = `<div class="alert"><div class="b"><h4>Restaurer mes achats</h4><p>L'e-mail utilisé pour le paiement.</p><input id="em" type="email" autocomplete="email" style="width:100%;margin-top:12px;background:#1b1928;border:1px solid #3a3750;border-radius:8px;color:#fff;font:15px -apple-system,'Albert Sans';padding:9px 10px;outline:none"><p id="ms" style="min-height:16px"></p></div><div class="r"><button id="mc">Annuler</button><button id="mo" style="font-weight:700">Restaurer</button></div></div>`;
+  $modal.classList.remove("hidden");
+  const ms = $modal.querySelector("#ms");
+  $modal.querySelector("#mc").onclick = () => $modal.classList.add("hidden");
+  $modal.querySelector("#mo").onclick = async () => {
+    ms.textContent = "Vérification…";
+    try {
+      const r = await fetch("/api/restore", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: $modal.querySelector("#em").value }) });
+      const d = await r.json();
+      if (d.ok) { store.set("unlocked", true); if (d.customer) store.set("customer", d.customer); $modal.classList.add("hidden"); done(); }
+      else ms.textContent = d.ok === null ? "Indisponible pour le moment, réessaie plus tard." : "Aucun abonnement actif avec cet e-mail.";
+    } catch (e) { ms.textContent = "Indisponible pour le moment, réessaie plus tard."; }
+  };
+}
+const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
+
+checkReturn().finally(() => fetch("questions.json?v=5").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -221,12 +251,12 @@ function paywall1(onClose) {
     <div class="plan on" data-p="annual"><div><div class="n">Annuel</div><div class="s">Soit 0,67 € par semaine</div></div><div class="p">34,97 €</div></div>
     <div class="plan" data-p="weekly"><div><div class="n">Semaine</div><div class="s" style="color:var(--mut)">Sans engagement</div></div><div class="p">6,70 €</div></div>
     <button class="btn" id="pay" style="margin-top:14px;background:#5214A8;box-shadow:0 0 28px -6px #5214A8">Continuer</button>
-    <div class="legal"><a href="#" id="rs">Restaurer</a><a href="#">Conditions</a><a href="#">Confidentialité</a></div>
+    ${legal}
   </div>`);
   el.querySelectorAll(".plan").forEach(p => p.onclick = () => { plan = p.dataset.p; el.querySelectorAll(".plan").forEach(x => x.classList.toggle("on", x === p)); });
   el.querySelector("#pay").onclick = () => { if (PAY[plan]) location.href = PAY[plan]; };
   el.querySelector("#cl").onclick = onClose;
-  el.querySelector("#rs").onclick = (e) => { e.preventDefault(); if (store.get("unlocked", false)) home(); };
+  el.querySelector(".rs").onclick = (e) => { e.preventDefault(); restore(home); };
 }
 function openPaywall() { paywall1(paywall2); }
 function paywall(target) { paywall1(packs); }
@@ -253,8 +283,11 @@ function settings() {
     <div style="margin-top:24px">${row("r1", "Restaurer mes achats")}${row("r2", "Gérer mon abonnement")}${row("r3", "Conditions d'utilisation")}${row("r4", "Politique de confidentialité")}${row("r5", "Nous contacter")}</div>
     <div class="sp"></div><div style="text-align:center;font-size:12px;color:#6e6b87">9PM, version 1.0</div></div>`);
   el.querySelector("#cl").onclick = home;
-  el.querySelector("#r1").onclick = () => { if (store.get("unlocked", false)) { el.querySelector("#r1").firstChild.textContent = "Achats restaurés"; } };
-  el.querySelector("#r5").onclick = () => { location.href = "mailto:contact@9pm-app.com"; };
+  el.querySelector("#r1").onclick = () => restore(home);
+  el.querySelector("#r2").onclick = () => { location.href = PORTAL; };
+  el.querySelector("#r3").onclick = () => { location.href = "/conditions.html"; };
+  el.querySelector("#r4").onclick = () => { location.href = "/confidentialite.html"; };
+  el.querySelector("#r5").onclick = () => { location.href = "mailto:" + CONTACT + "?subject=9PM"; };
 }
 
 /* ---------- paywall de fin (option C) ---------- */
