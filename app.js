@@ -1,10 +1,11 @@
 /* 9PM : version web */
 "use strict";
 
-// Liens de paiement Stripe (Payment Links). Vides = mode démo : tout est débloqué.
+// Liens de paiement Stripe (Payment Links). Après paiement, Stripe renvoie sur /?paid=1, qui débloque les packs.
+// Code promo IKNOWHUGUES (100 %) accepté sur la page Stripe.
 const PAY = {
-  annual: "",  // 34,97 € par an, 3 jours offerts
-  weekly: ""   // 6,70 € par semaine
+  annual: "https://buy.stripe.com/8x27sK9pM53J35yd222sM04",  // 34,97 € par an, 3 jours offerts
+  weekly: "https://buy.stripe.com/6oU00i45sfIn5dG2no2sM05"   // 6,70 € par semaine
 };
 
 const PACKS = [
