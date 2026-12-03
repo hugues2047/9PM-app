@@ -1,0 +1,87 @@
+:root{--bg:#030209;--ink:#f4f3ff;--mut:#8d8aa8;--dim:#6e6b87}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:var(--ink);font-family:"Albert Sans",system-ui,sans-serif;overscroll-behavior:none}
+#app{position:relative;max-width:440px;height:100dvh;margin:0 auto;background:var(--bg);overflow:hidden}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:max(54px,env(safe-area-inset-top)) 22px max(26px,env(safe-area-inset-bottom));animation:fadeIn .35s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sp{flex:1}
+.t1{font-family:"Dela Gothic One";font-size:30px;line-height:1.08}
+.mut{color:var(--mut);font-size:14px;line-height:1.45}
+.btn{display:block;width:100%;border:0;text-align:center;padding:17px;border-radius:18px;font-family:"Dela Gothic One";font-size:17px;color:#fff;background:#1A44C8;box-shadow:0 0 30px -6px #1A44C8;cursor:pointer;transition:background-color .6s,box-shadow .6s}
+.btn small{display:block;font-family:"Albert Sans";font-size:12px;font-weight:600;margin-top:4px;opacity:.9}
+.obtn{display:block;width:100%;background:transparent;color:#fff;border:1.5px solid #ff7a45;border-radius:16px;padding:15px;font-family:"Dela Gothic One";font-size:15px;cursor:pointer}
+.link{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;font-family:inherit}
+.x{position:absolute;top:max(50px,env(safe-area-inset-top));right:20px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--dim);background:none;border:0;cursor:pointer;z-index:6}
+.logo{font-family:"Orbitron";font-weight:800;line-height:1}
+.logo small{font-size:.38em;color:#fff;text-shadow:0 0 8px #fff;margin-left:4px}
+.neon{font-family:"Dela Gothic One";font-size:34px;line-height:1.1;text-align:center}
+/* accueil */
+.home .glow{position:absolute;left:-40px;right:-40px;bottom:-220px;height:560px;border-radius:50%;filter:blur(70px);opacity:.5;animation:hmCol 9s linear infinite;pointer-events:none}
+.home .halo{position:absolute;left:-10px;right:-10px;top:-50px;height:170px;border-radius:50%;filter:blur(45px);opacity:.55;animation:hmCol 9s linear infinite;pointer-events:none}
+.roll{animation:hmRoll 9s linear infinite}
+.home .btn{animation:hmBtn 9s linear infinite}
+.paused .roll,.paused .glow,.paused .halo,.paused .btn{animation-play-state:paused}
+@keyframes hmRoll{0%,20%{transform:translateY(0);animation-timing-function:cubic-bezier(.3,0,.2,1.3)}25%,45%{transform:translateY(-20%);animation-timing-function:cubic-bezier(.3,0,.2,1.3)}50%,70%{transform:translateY(-40%);animation-timing-function:cubic-bezier(.3,0,.2,1.3)}75%,95%{transform:translateY(-60%);animation-timing-function:cubic-bezier(.3,0,.2,1.3)}100%{transform:translateY(-80%)}}
+@keyframes hmCol{0%,20%{background-color:#1A44C8}25%,45%{background-color:#C9440E}50%,70%{background-color:#B3092B}75%,95%{background-color:#5214A8}100%{background-color:#1A44C8}}
+@keyframes hmBtn{0%,20%{background-color:#1A44C8;box-shadow:0 0 30px -6px #1A44C8}25%,45%{background-color:#C9440E;box-shadow:0 0 30px -6px #C9440E}50%,70%{background-color:#B3092B;box-shadow:0 0 30px -6px #B3092B}75%,95%{background-color:#5214A8;box-shadow:0 0 30px -6px #5214A8}100%{background-color:#1A44C8;box-shadow:0 0 30px -6px #1A44C8}}
+.clip{overflow:hidden}
+/* joueurs */
+.inp{display:flex;gap:10px;margin-top:22px}
+.inp input{flex:1;background:#0e0c1a;border:1px solid #2a2740;border-radius:14px;color:#fff;font:600 16px "Albert Sans";padding:14px 16px;outline:none}
+.inp button{width:52px;border-radius:14px;border:0;background:#1A44C8;color:#fff;font-size:24px;cursor:pointer}
+.plist{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;margin-top:14px;overflow:auto}
+.prow{display:flex;align-items:center;justify-content:center;gap:12px}
+.prow .neon{font-size:30px}
+.prow button{background:none;border:0;color:var(--dim);font-size:20px;cursor:pointer}
+/* packs */
+.pk{display:flex;justify-content:space-between;align-items:center;gap:12px;border:2px solid;border-radius:20px;padding:16px 18px;margin-top:12px;cursor:pointer;background:#07060f}
+.pk .n{font-family:"Dela Gothic One";font-size:20px}
+.pk .s{font-size:13px;color:#c9c6dc;margin-top:3px}
+.pk .h{font-family:"Orbitron";font-weight:800;font-size:13px;white-space:nowrap}
+.seg{display:flex;background:#0e0c1a;border-radius:14px;padding:4px;margin-top:18px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);font:700 14px "Albert Sans";padding:11px;border-radius:11px;cursor:pointer}
+.seg button.on{background:#23203a;color:#fff}
+.lock{font-size:12px;color:var(--mut)}
+/* cadran */
+.dial{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:28px auto 0;cursor:pointer}
+.dial svg{width:100%;height:100%;overflow:visible;display:block}
+.dial .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.dial .t{font-family:"Orbitron";font-weight:800;font-size:30px;color:#fff}
+.dial .t span{font-size:.45em;letter-spacing:.04em;margin-left:4px}
+.dial .l{font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-top:6px}
+.breathe{animation:breathe 2s ease-in-out infinite}
+@keyframes breathe{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 14px var(--c))}}
+.hint{text-align:center;color:var(--mut);font-size:12px;letter-spacing:.04em;opacity:0;transition:opacity .6s}
+.cd{text-align:center}
+.cd .bar{width:120px;height:2px;margin:0 auto 14px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+.cd .bar div{height:100%;background:#d1cfdd;width:100%;transition:width 5s linear}
+.hcbtn{display:inline-block;padding:11px 22px;border-radius:14px;border:1.5px solid #a46bff;color:#c3a0ff;font-family:"Dela Gothic One";font-size:15px;background:none;box-shadow:0 0 22px -6px #5214A8;cursor:pointer;margin-bottom:12px}
+/* question */
+.qcard{margin:auto 0;border-radius:26px;padding:28px 22px;text-align:center;font-weight:800;font-size:24px;line-height:1.25;background:rgba(8,6,22,.9)}
+.kick{font-size:12px;font-weight:800;letter-spacing:.22em;margin-bottom:14px}
+/* big hour */
+.bigh{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3}
+.bglow{position:absolute;left:-45%;width:190%;height:110%;border-radius:50%;filter:blur(70px);opacity:0;top:90%;transition:top 1.6s ease,background-color 1.6s ease,opacity .8s;pointer-events:none}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal.hidden{display:none}
+.alert{width:270px;border-radius:14px;background:rgba(44,42,56,.96);overflow:hidden;text-align:center;font-family:-apple-system,"Albert Sans",sans-serif}
+.alert .b{padding:18px 16px 16px}
+.alert h4{font-size:16px;font-weight:700}
+.alert p{font-size:13px;color:rgba(255,255,255,.75);margin-top:4px;line-height:1.35}
+.alert .r{display:flex;border-top:.5px solid rgba(255,255,255,.16)}
+.alert .r button{flex:1;background:none;border:0;padding:12px 0;font-size:16px;color:#4da3ff;cursor:pointer}
+.alert .r button+button{border-left:.5px solid rgba(255,255,255,.16)}
+.alert .r .d{color:#ff453a;font-weight:700}
+/* paywall */
+.pw .map{margin:18px auto 0}
+.plan{display:flex;justify-content:space-between;align-items:center;border:1.5px solid #2a2740;border-radius:16px;padding:14px 16px;margin-top:10px;cursor:pointer}
+.plan.on{border-color:#a46bff;box-shadow:0 0 22px -8px #8c46ff}
+.plan .n{font-weight:800;font-size:16px}
+.plan .s{font-size:12px;color:#c3a0ff;font-weight:700;margin-top:2px}
+.plan .p{font-family:"Dela Gothic One";font-size:17px}
+.promo{display:flex;gap:8px;margin-top:10px}
+.promo input{flex:1;background:#0e0c1a;border:1px solid #2a2740;border-radius:12px;color:#fff;font:600 14px "Albert Sans";padding:11px 12px;outline:none;text-transform:uppercase}
+.promo button{border:0;border-radius:12px;background:#23203a;color:#fff;font:700 13px "Albert Sans";padding:0 14px;cursor:pointer}
+.legal{display:flex;justify-content:center;gap:14px;margin-top:10px;font-size:11px;color:var(--dim)}
+.legal a{color:var(--dim)}
