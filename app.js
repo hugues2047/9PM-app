@@ -9,7 +9,7 @@ const PAY = {
 };
 
 const PACKS = [
-  { id: "pregame", name: "Pregame", sub: "La soirée démarre, on brise la glace", hour: 9, ampm: "PM", col: "#1A44C8", neon: "#6d8bff", free: true },
+  { id: "pregame", name: "Pregame", sub: "La soirée démarre, on brise la glace et on chauffe le groupe", hour: 9, ampm: "PM", col: "#1A44C8", neon: "#6d8bff", free: true },
   { id: "chauffe", name: "Ça chauffe", sub: "On passe à la vitesse supérieure", hour: 10, ampm: "PM", col: "#C9440E", neon: "#ff8a5c" },
   { id: "spicy", name: "Spicy", sub: "Crush, ex et le reste", hour: 12, ampm: "AM", col: "#B3092B", neon: "#ff5c78" },
   { id: "hardcore", name: "Hardcore", sub: "Aucun filtre", hour: 1, ampm: "AM", col: "#5214A8", neon: "#b48cff" }
@@ -42,7 +42,7 @@ const S = {
 const unlocked = () => !PAY.annual || store.get("unlocked", false);
 if (new URLSearchParams(location.search).get("paid") === "1") { store.set("unlocked", true); history.replaceState({}, "", location.pathname); }
 
-fetch("questions.json?v=3").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); });
+fetch("questions.json?v=4").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); });
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -120,9 +120,11 @@ function home() {
     </div>
     <div class="sp"></div>
     <button class="btn" id="go" style="position:relative;margin-bottom:40px">Lancer la soirée</button>
+    <button id="gear" aria-label="Réglages" style="position:absolute;top:max(56px,env(safe-area-inset-top));right:24px;width:22px;height:22px;border-radius:50%;border:3px dotted #8d8aa8;background:none;cursor:pointer;z-index:6"></button>
   </div>`);
   el.addEventListener("pointerdown", () => el.classList.add("paused"), { once: true });
   el.querySelector("#go").onclick = players;
+  el.querySelector("#gear").onclick = settings;
 }
 
 /* ---------- joueurs ---------- */
@@ -154,7 +156,7 @@ function packs() {
     <div class="t1">On commence par où ?</div>
     <div style="margin-top:10px">${PACKS.map((p, i) => `<div class="pk" data-i="${i}" style="border-color:${p.col};${unlocked() || p.free ? `box-shadow:0 0 24px -8px ${p.col}` : "opacity:.8"}">
       <div><div class="n">${p.name}</div><div class="s">${p.sub}</div></div>
-      <div style="text-align:right"><div class="h" style="color:${p.neon}">${p.hour} ${p.ampm}</div>${!unlocked() && !p.free ? `<div class="lock">Verrouillé</div>` : p.free && !unlocked() ? `<div class="lock" style="color:#8aa4ff">Offert</div>` : ""}</div></div>`).join("")}</div>
+      ${p.free && !unlocked() ? `<div class="lock" style="color:#8aa4ff">Offert</div>` : ""}</div>`).join("")}</div>
     <div class="sp"></div>
     <div class="seg"><button data-m="30">30 questions</button><button data-m="60">60 questions</button></div>
   </div>`);
@@ -164,8 +166,49 @@ function packs() {
   el.querySelector("#bk").onclick = players;
 }
 
-/* ---------- paywall d'ouverture ---------- */
-function openPaywall() {
+/* ---------- carte de la nuit ---------- */
+function nightMap(mode) {
+  const line = (x, y, w, r, c1, c2, dim) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:3px;border-radius:2px;transform-origin:0 50%;transform:rotate(${r}deg);background:linear-gradient(90deg,${c1},${c2});box-shadow:${c2}66 0 0 8px;opacity:${dim ? .35 : 1}"></div>`;
+  const dot = (x, y, s, c, dim) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${s}px;height:${s}px;border-radius:50%;background:${c};box-shadow:${c} 0 0 10px;border:2px solid #030209;opacity:${dim ? .6 : 1}"></div>`;
+  const lab = (x, y, c, n, sub, dim) => `<div style="position:absolute;left:${x}px;top:${y}px;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.2;opacity:${dim ? .6 : 1}"><div style="font-size:12px;font-weight:800;color:${c}">${n}</div><div style="font-size:10px;color:#8d8aa8">${sub}</div></div>`;
+  const d = mode === "here";
+  let h = `<div style="position:relative;width:256px;height:138px;margin:18px auto 0">`;
+  if (mode === "unlock") h += `<div style="position:absolute;left:74px;width:182px;top:0;text-align:center;font-size:10px;font-weight:800;letter-spacing:.12em;color:#ffe08a;text-shadow:#e6aa00 0 0 8px">DÉBLOQUÉ CE SOIR</div><div style="position:absolute;left:74px;width:182px;top:14px;height:5px;border:1px solid rgba(242,193,78,.55);border-bottom:0;border-radius:4px 4px 0 0"></div>`;
+  h += line(16, 80.5, 68, 0, "#6d8bff", "#ff7a45") + line(84, 80.5, 84.1, -18, "#ff7a45", "#ff3b5c", d) + line(84, 80.5, 84.1, 18, "#ff7a45", "#a46bff", d)
+    + line(164, 54.5, 82.2, 18.4, "#ff3b5c", "#f2c14e", d) + line(164, 106.5, 82.2, -18.4, "#a46bff", "#f2c14e", d);
+  h += dot(10, 76, 12, "#6d8bff", d) + lab(16, 91, "#6d8bff", "Pregame", "9 PM", d) + dot(78, 76, 12, "#ff7a45") + lab(84, 91, "#ff7a45", "Ça chauffe", "10 PM")
+    + dot(158, 50, 12, "#ff3b5c", d) + lab(164, 22, "#ff3b5c", "Spicy", "plus osé", d) + dot(158, 102, 12, "#a46bff", d) + lab(164, 117, "#a46bff", "Hardcore", "plus corsé", d)
+    + dot(234, 74, 16, "#f2c14e", d) + lab(242, 91, "#f2c14e", "En boîte", "2 AM", d);
+  if (d) h += `<div class="pulse" style="position:absolute;left:71px;top:69px;width:26px;height:26px;border-radius:50%;border:2px solid #ff8a5c"></div><div style="position:absolute;left:79px;top:77px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff,0 0 18px #ff8a5c"></div><div style="position:absolute;left:84px;top:54px;transform:translateX(-50%);font-size:10px;font-weight:800;letter-spacing:.12em;color:#ff8a5c;text-shadow:0 0 8px #C9440E;white-space:nowrap">TU ES ICI</div>`;
+  return h + `</div>`;
+}
+const trialSection = () => {
+  const st = (c, b, t, s, on) => `<div style="width:92px;text-align:center;position:relative;z-index:1"><div style="width:12px;height:12px;border-radius:50%;margin:0 auto;${on ? "background:#f2c14e;box-shadow:#e6aa00 0 0 10px" : "background:#141222;border:2px solid #4a4766"}"></div><div style="font-size:12px;font-weight:800;margin-top:6px;color:${c}">${t}</div><div style="font-size:11px;margin-top:2px;line-height:1.25;color:${c};font-weight:${b}">${s}</div></div>`;
+  return `<div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;color:#ffe08a;text-shadow:#e6aa00 0 0 10px,#e6aa00 0 0 28px">3 jours offerts.</div>
+  <div style="position:relative;display:flex;justify-content:space-between;margin-top:28px"><div style="position:absolute;top:5px;left:40px;right:40px;height:2px;background:linear-gradient(90deg,#f2c14e,#4a4766 45%,#4a4766)"></div>
+  ${st("#ffe08a", 700, "Ce soir", "Tout débloqué. Tu ne paies rien.", 1)}${st("#d1cfdd", 700, "Jour 2 : rappel", "On te prévient avant la fin de ton essai")}${st("#8d8aa8", 400, "Jour 3", "Début si tu restes")}</div>`;
+};
+/* page scrollable en boucle (paywall 2 et paywall de fin), footer collé */
+function scrollPay({ bg, top, footer, onClose }) {
+  const sec = (inner, pad) => `<section style="height:100%;scroll-snap-align:start;display:flex;flex-direction:column;padding:${pad}">${inner}</section>`;
+  const A = sec(top + `<div class="sp"></div><div id="hint" style="text-align:center;font-size:12px;color:#8d8aa8;transition:opacity .4s">Comment marche l'essai<div style="width:9px;height:9px;border-right:2px solid #8d8aa8;border-bottom:2px solid #8d8aa8;transform:rotate(45deg);margin:6px auto 0"></div></div>`, "max(54px,env(safe-area-inset-top)) 22px 200px");
+  const B = sec(`<div class="sp"></div>` + trialSection() + `<div class="sp"></div>`, "max(54px,env(safe-area-inset-top)) 22px 200px");
+  const el = h(`<div class="scr" style="padding:0;background:${bg}">
+    <div id="sc" style="position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none">${B}${A}${B}${A}</div>
+    <button class="x" id="cl">×</button>
+    <div style="position:absolute;left:22px;right:22px;bottom:max(22px,env(safe-area-inset-bottom));z-index:5">${footer}</div></div>`);
+  const sc = el.querySelector("#sc"), H = () => sc.clientHeight;
+  requestAnimationFrame(() => { sc.scrollTop = H(); });
+  let t; sc.addEventListener("scroll", () => {
+    if (sc.scrollTop % H() > 30 || Math.round(sc.scrollTop / H()) !== 1) el.querySelectorAll("#hint").forEach(x => x.style.opacity = 0);
+    clearTimeout(t); t = setTimeout(() => { const i = Math.round(sc.scrollTop / H()); if (i === 0) sc.scrollTop += 2 * H(); if (i === 3) sc.scrollTop -= 2 * H(); }, 120);
+  });
+  el.querySelector("#cl").onclick = onClose;
+  return el;
+}
+
+/* ---------- paywall 1 (ouverture, ou pack payant touché) ---------- */
+function paywall1(onClose) {
   let plan = "annual";
   const el = h(`<div class="scr pw" style="background:radial-gradient(110% 60% at 50% 0%, rgba(82,20,168,.45), transparent 70%), var(--bg)">
     <button class="x" id="cl">×</button>
@@ -182,52 +225,52 @@ function openPaywall() {
   </div>`);
   el.querySelectorAll(".plan").forEach(p => p.onclick = () => { plan = p.dataset.p; el.querySelectorAll(".plan").forEach(x => x.classList.toggle("on", x === p)); });
   el.querySelector("#pay").onclick = () => { if (PAY[plan]) location.href = PAY[plan]; };
-  el.querySelector("#cl").onclick = relaunchPaywall;
+  el.querySelector("#cl").onclick = onClose;
   el.querySelector("#rs").onclick = (e) => { e.preventDefault(); if (store.get("unlocked", false)) home(); };
 }
-function relaunchPaywall() {
-  const stop = (c, n, h2) => `<div style="text-align:center;width:72px"><div style="width:12px;height:12px;border-radius:50%;background:${c};box-shadow:0 0 10px ${c};margin:0 auto"></div><div style="font-size:12px;font-weight:800;color:${c};margin-top:6px">${n}</div><div style="font-size:10px;color:var(--mut)">${h2}</div></div>`;
-  const el = h(`<div class="scr" style="background:radial-gradient(90% 45% at 50% 18%, rgba(242,193,78,.16), transparent 70%), radial-gradient(110% 60% at 50% 100%, rgba(82,20,168,.35), transparent 70%), var(--bg)">
-    <button class="x" id="cl">×</button>
-    <div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;margin-top:40px;color:#ffe08a;text-shadow:0 0 10px #e6aa00,0 0 28px #e6aa00">On t'offre la soirée.</div>
-    <div class="mut" style="text-align:center;margin-top:10px;color:#d1cfdd">3 jours offerts : tous les packs, jusqu'à 2 AM.</div>
-    <div style="display:flex;justify-content:space-between;margin-top:34px;position:relative">
-      <div style="position:absolute;left:36px;right:36px;top:5px;height:2px;background:linear-gradient(90deg,#6d8bff,#ff7a45,#ff3b5c,#f2c14e)"></div>
-      ${stop("#6d8bff", "Pregame", "9 PM")}${stop("#ff7a45", "Ça chauffe", "10 PM")}${stop("#ff3b5c", "Spicy", "12 AM")}${stop("#f2c14e", "En boîte", "2 AM")}
-    </div>
-    <div style="margin-top:30px;font-size:13px;line-height:1.6;color:#d1cfdd;text-align:center"><b style="color:#ffe08a">Ce soir</b> : tout débloqué, tu ne paies rien.<br><b>Jour 2</b> : on te prévient avant la fin de l'essai.<br><b>Jour 3</b> : l'abonnement démarre si tu restes.</div>
-    <div class="sp"></div>
-    <button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8">Lancer la soirée<small>3 jours offerts, puis 34,97 € par an</small></button>
-    <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
-    <div style="text-align:center;margin-top:10px"><button class="link" id="free">Continuer avec le Pregame gratuit</button></div>
-  </div>`);
+function openPaywall() { paywall1(paywall2); }
+function paywall(target) { paywall1(packs); }
+
+/* ---------- paywall 2 : relance ---------- */
+function paywall2() {
+  const el = scrollPay({
+    bg: "radial-gradient(90% 45% at 50% 18%, rgba(242,193,78,.16), transparent 70%), radial-gradient(110% 60% at 50% 100%, rgba(82,20,168,.35), transparent 70%), var(--bg)",
+    top: `<div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;margin-top:10px;color:#ffe08a;text-shadow:#e6aa00 0 0 10px,#e6aa00 0 0 28px">On t'offre la soirée.</div>
+      <div style="text-align:center;font-size:14px;margin-top:10px;color:#d1cfdd">Ce soir, c'est toi qui choisis où va la soirée.</div>` + nightMap("unlock"),
+    footer: `<button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8;padding:13px">Lancer la soirée<small>3 jours offerts, puis 34,97 € par an</small></button>
+      <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
+      <div style="text-align:center;margin-top:6px"><a id="wk" href="#" style="font-size:12px;color:#6e6b87">ou 6,70 € la semaine, sans engagement</a></div>`,
+    onClose: home
+  });
   el.querySelector("#pay").onclick = () => { location.href = PAY.annual; };
-  el.querySelector("#free").onclick = el.querySelector("#cl").onclick = home;
+  el.querySelector("#wk").onclick = (e) => { e.preventDefault(); location.href = PAY.weekly; };
 }
 
-/* ---------- paywall ---------- */
-function paywall(target) {
-  let plan = "annual";
-  const el = h(`<div class="scr pw" style="background:radial-gradient(100% 50% at 50% 10%, rgba(201,68,14,.35), transparent 72%), var(--bg)">
-    <button class="x" id="cl">×</button>
-    <div class="t1" style="margin-top:6px;padding-right:30px">D'inconnus à meilleurs potes, en une soirée.</div>
-    <div style="margin-top:24px">
-      <div style="display:flex;gap:14px;padding:6px 0;align-items:center"><span class="logo" style="color:#6d8bff;font-size:15px;white-space:nowrap">9:00 PM</span><b style="font-size:15px">On ne se connaît pas.</b></div>
-      <div style="display:flex;gap:14px;padding:6px 0;align-items:center"><span class="logo" style="color:#9b6bff;font-size:15px;white-space:nowrap">2:00 AM</span><b style="font-size:15px">On part en boîte ensemble. Potes à vie.</b></div>
-    </div>
-    <div class="sp"></div>
-    <div class="plan on" data-p="annual"><div><div class="n">Annuel</div><div class="s">3 jours offerts, puis 34,97 € par an</div></div><div class="p">0 €</div></div>
-    <div class="plan" data-p="weekly"><div><div class="n">Semaine</div><div class="s" style="color:var(--mut)">Sans engagement</div></div><div class="p">6,70 €</div></div>
-    <button class="btn" id="pay" style="margin-top:14px;background:#5214A8;box-shadow:0 0 28px -6px #5214A8">Débloquer la soirée<small id="sub">Rien à payer aujourd'hui</small></button>
-    <div class="legal"><a href="#" id="rs">Restaurer</a><a href="#">Conditions</a><a href="#">Confidentialité</a></div>
-  </div>`);
-  el.querySelectorAll(".plan").forEach(p => p.onclick = () => {
-    plan = p.dataset.p; el.querySelectorAll(".plan").forEach(x => x.classList.toggle("on", x === p));
-    el.querySelector("#sub").textContent = plan === "annual" ? "Rien à payer aujourd'hui" : "6,70 € par semaine, sans engagement";
+/* ---------- réglages ---------- */
+function settings() {
+  const row = (id, t) => `<div id="${id}" style="display:flex;justify-content:space-between;align-items:center;padding:16px 4px;border-bottom:1px solid #23213a;font-size:15px;cursor:pointer">${t}<div style="width:8px;height:8px;border-right:2px solid #6e6b87;border-bottom:2px solid #6e6b87;transform:rotate(-45deg)"></div></div>`;
+  const el = h(`<div class="scr"><button class="x" id="cl">×</button><div class="t1" style="margin-top:8px">Réglages</div>
+    <div style="margin-top:24px">${row("r1", "Restaurer mes achats")}${row("r2", "Gérer mon abonnement")}${row("r3", "Conditions d'utilisation")}${row("r4", "Politique de confidentialité")}${row("r5", "Nous contacter")}</div>
+    <div class="sp"></div><div style="text-align:center;font-size:12px;color:#6e6b87">9PM, version 1.0</div></div>`);
+  el.querySelector("#cl").onclick = home;
+  el.querySelector("#r1").onclick = () => { if (store.get("unlocked", false)) { el.querySelector("#r1").firstChild.textContent = "Achats restaurés"; } };
+  el.querySelector("#r5").onclick = () => { location.href = "mailto:contact@9pm-app.com"; };
+}
+
+/* ---------- paywall de fin (option C) ---------- */
+function endPaywall(next) {
+  const el = scrollPay({
+    bg: "radial-gradient(100% 50% at 50% 10%, rgba(201,68,14,.4), transparent 72%), var(--bg)",
+    top: `<div style="text-align:center"><div class="logo" style="font-size:44px;color:${next.neon};text-shadow:0 0 12px ${next.col},0 0 30px ${next.col}">${next.hour}:00<small>${next.ampm}</small></div>
+      <div style="font-family:'Dela Gothic One';font-size:22px;color:${next.neon};text-shadow:0 0 10px ${next.col}">${next.name}</div></div>
+      <div style="margin-top:22px">${nightMap("here")}</div>`,
+    footer: `<button class="btn" id="pay" style="background:${next.col};box-shadow:0 0 28px -6px ${next.col};padding:13px">On enchaîne<small>3 jours offerts, puis 34,97 € par an</small></button>
+      <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
+      <div style="text-align:center;margin-top:6px"><button class="link" id="te" style="font-size:12px;color:#6e6b87">Terminer la soirée</button></div>`,
+    onClose: home
   });
-  el.querySelector("#pay").onclick = () => { const u = PAY[plan]; if (u) location.href = u; else { store.set("unlocked", true); start(target); } };
-  el.querySelector("#rs").onclick = (e) => { e.preventDefault(); if (store.get("unlocked", false)) start(target); };
-  el.querySelector("#cl").onclick = packs;
+  el.querySelector("#pay").onclick = () => { location.href = PAY.annual; };
+  el.querySelector("#te").onclick = home;
 }
 
 /* ---------- partie ---------- */
@@ -341,11 +384,11 @@ function question(kind) {
   const special = kind === "special", trap = kind === "trap";
   const line = trap ? TRAP.line : special ? shade(pk.col, .45) : qCol(pk, S.quarter);
   const card = `<div class="qcard" style="border:1px solid ${line};box-shadow:${trap ? "rgb(140,70,255)" : line} 0 0 44px -16px;${trap ? `background:${TRAP.fill}` : ""}">
-    ${trap ? `<div class="kick" style="color:${TRAP.txt}">PIÈGE</div>` : special ? `<div class="kick" style="color:${shade(pk.col, .45)}">PLUS LOIN DANS LA NUIT</div>` : ""}
+    ${trap ? `<div class="kick" style="color:${TRAP.txt}">PIÈGE</div>` : ""}
     <div style="${trap ? "color:#ebe1ff;font-size:22px" : ""}">${esc(q)}</div></div>`;
   const el = h(`<div class="scr">
     <button class="x" id="qx" style="font-size:18px">×</button>
-    ${special ? `<div class="neon" style="font-size:26px;color:#fff;text-shadow:0 0 14px ${pk.col}">Toute la table</div>` : neonName(player(), i, 38)}
+    ${special ? `<div style="text-align:center"><div class="neon" style="font-size:28px;color:${shade(pk.col, .45)};text-shadow:0 0 14px ${pk.col}">Plus loin dans la nuit</div><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#d1cfdd;margin-top:8px">question spéciale, pour toute la table</div></div>` : neonName(player(), i, 38)}
     ${card}
     <button class="obtn" id="nx" style="border-color:${trap ? TRAP.txt : shade(pk.col, .3)}">Suivant</button>
   </div>`);
@@ -368,13 +411,15 @@ async function endOfHour() {
   const from = { t: `${cur.hour}:45`, a: cur.ampm, n: cur.name, c: cur.neon, g: cur.col };
   const line = (x) => `<div class="logo" style="height:64px;line-height:64px;color:${x.c};text-shadow:0 0 12px ${x.g},0 0 30px ${x.g}">${x.t}<small>${x.a}</small></div>`;
   const nm = (x) => `<div style="height:34px;line-height:34px;color:${x.c};text-shadow:0 0 10px ${x.g}">${x.n}</div>`;
+  const played = S.cells.map(c => ({ ...c, played: true }));
   const el = h(`<div class="scr" style="padding:0">
+    <div id="od" class="scr" style="align-items:center;transition:opacity .8s;z-index:4">${neonName(player(), S.turn % S.players.length)}<div class="dial">${dialSVG(cur, 3, played, 4)}<div class="ctr"><div class="t">${cur.hour}:45<span>${cur.ampm}</span></div><div class="l" style="color:${shade(cur.col, .45)}">${cur.name}</div></div></div></div>
     <div class="bglow" id="gw" style="background-color:${from.g}"></div>
     <div class="bigh" id="bh" style="opacity:0;transition:opacity .8s">
       <div class="clip" style="height:64px"><div id="r1" style="font-size:56px;transition:transform .9s cubic-bezier(.3,0,.2,1.3)">${line(from)}${line(to)}</div></div>
       <div class="clip" style="height:34px;margin-top:10px"><div id="r2" style="font-family:'Dela Gothic One';font-size:26px;transition:transform .9s cubic-bezier(.3,0,.2,1.3)">${nm(from)}${nm(to)}</div></div>
     </div></div>`);
-  await wait(60);
+  await wait(1000); el.querySelector("#od").style.opacity = 0; await wait(800); el.querySelector("#od").remove();
   const gw = el.querySelector("#gw"); gw.style.opacity = .45; gw.style.top = "70%";
   el.querySelector("#bh").style.opacity = 1; await wait(1200);
   el.querySelector("#r1").style.transform = el.querySelector("#r2").style.transform = "translateY(-50%)";
@@ -393,22 +438,4 @@ function finale(el, to) {
   el.appendChild(b);
   b.querySelector("#rj").onclick = packs;
   b.querySelector("#te").onclick = home;
-}
-
-function endPaywall(next) {
-  const el = h(`<div class="scr" style="background:radial-gradient(100% 50% at 50% 10%, rgba(201,68,14,.4), transparent 72%), var(--bg)">
-    <button class="x" id="cl">×</button>
-    <div style="text-align:center;margin-top:8px">
-      <div class="logo" style="font-size:44px;color:${next.neon};text-shadow:0 0 12px ${next.col},0 0 30px ${next.col}">${next.hour}:00<small>${next.ampm}</small></div>
-      <div style="font-family:'Dela Gothic One';font-size:22px;color:${next.neon};text-shadow:0 0 10px ${next.col};margin-top:4px">${next.name}</div>
-      <div style="font-size:15px;font-weight:700;margin-top:14px">La table est chaude. La vraie soirée commence.</div>
-    </div>
-    <div class="sp"></div>
-    <button class="btn" id="pay" style="background:${next.col};box-shadow:0 0 28px -6px ${next.col}">On enchaîne<small>3 jours offerts, puis 34,97 € par an</small></button>
-    <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
-    <div style="text-align:center;margin-top:10px"><button class="link" id="te">Terminer la soirée</button></div>
-    <div class="legal"><a href="#">Restaurer</a><a href="#">Conditions</a><a href="#">Confidentialité</a></div>
-  </div>`);
-  el.querySelector("#pay").onclick = () => { if (PAY.annual) location.href = PAY.annual; else { store.set("unlocked", true); S.pack = next; S.quarter = 0; newQuarter(); dial(); } };
-  el.querySelector("#te").onclick = el.querySelector("#cl").onclick = home;
 }
