@@ -42,7 +42,16 @@ const S = {
 const unlocked = () => !PAY.annual || store.get("unlocked", false);
 if (new URLSearchParams(location.search).get("paid") === "1") { store.set("unlocked", true); history.replaceState({}, "", location.pathname); }
 
-fetch("questions.json").then(r => r.json()).then(d => { Q = d; home(); });
+fetch("questions.json?v=3").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); });
+
+/* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
+function goFullscreen() {
+  const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (req && !document.fullscreenElement && !window.matchMedia("(display-mode: standalone)").matches) {
+    try { const p = req.call(d, { navigationUI: "hide" }); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+}
+document.addEventListener("pointerup", goFullscreen, { once: true });
 
 /* ---------- utilitaires ---------- */
 const h = (html) => { $app.innerHTML = html; return $app.firstElementChild; };
@@ -155,6 +164,47 @@ function packs() {
   el.querySelector("#bk").onclick = players;
 }
 
+/* ---------- paywall d'ouverture ---------- */
+function openPaywall() {
+  let plan = "annual";
+  const el = h(`<div class="scr pw" style="background:radial-gradient(110% 60% at 50% 0%, rgba(82,20,168,.45), transparent 70%), var(--bg)">
+    <button class="x" id="cl">×</button>
+    <div class="t1" style="margin-top:34px;padding-right:30px;font-size:31px">D'inconnus à meilleurs potes, en une soirée.</div>
+    <div style="margin-top:30px">
+      <div style="display:flex;gap:14px;padding:6px 0;align-items:center"><span class="logo" style="color:#6d8bff;font-size:15px;white-space:nowrap">9:00 PM</span><b style="font-size:15px">On ne se connaît pas.</b></div>
+      <div style="display:flex;gap:14px;padding:6px 0;align-items:center"><span class="logo" style="color:#9b6bff;font-size:15px;white-space:nowrap">2:00 AM</span><b style="font-size:15px">On part en boîte ensemble. Potes à vie.</b></div>
+    </div>
+    <div class="sp"></div>
+    <div class="plan on" data-p="annual"><div><div class="n">Annuel</div><div class="s">Soit 0,67 € par semaine</div></div><div class="p">34,97 €</div></div>
+    <div class="plan" data-p="weekly"><div><div class="n">Semaine</div><div class="s" style="color:var(--mut)">Sans engagement</div></div><div class="p">6,70 €</div></div>
+    <button class="btn" id="pay" style="margin-top:14px;background:#5214A8;box-shadow:0 0 28px -6px #5214A8">Continuer</button>
+    <div class="legal"><a href="#" id="rs">Restaurer</a><a href="#">Conditions</a><a href="#">Confidentialité</a></div>
+  </div>`);
+  el.querySelectorAll(".plan").forEach(p => p.onclick = () => { plan = p.dataset.p; el.querySelectorAll(".plan").forEach(x => x.classList.toggle("on", x === p)); });
+  el.querySelector("#pay").onclick = () => { if (PAY[plan]) location.href = PAY[plan]; };
+  el.querySelector("#cl").onclick = relaunchPaywall;
+  el.querySelector("#rs").onclick = (e) => { e.preventDefault(); if (store.get("unlocked", false)) home(); };
+}
+function relaunchPaywall() {
+  const stop = (c, n, h2) => `<div style="text-align:center;width:72px"><div style="width:12px;height:12px;border-radius:50%;background:${c};box-shadow:0 0 10px ${c};margin:0 auto"></div><div style="font-size:12px;font-weight:800;color:${c};margin-top:6px">${n}</div><div style="font-size:10px;color:var(--mut)">${h2}</div></div>`;
+  const el = h(`<div class="scr" style="background:radial-gradient(90% 45% at 50% 18%, rgba(242,193,78,.16), transparent 70%), radial-gradient(110% 60% at 50% 100%, rgba(82,20,168,.35), transparent 70%), var(--bg)">
+    <button class="x" id="cl">×</button>
+    <div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;margin-top:40px;color:#ffe08a;text-shadow:0 0 10px #e6aa00,0 0 28px #e6aa00">On t'offre la soirée.</div>
+    <div class="mut" style="text-align:center;margin-top:10px;color:#d1cfdd">3 jours offerts : tous les packs, jusqu'à 2 AM.</div>
+    <div style="display:flex;justify-content:space-between;margin-top:34px;position:relative">
+      <div style="position:absolute;left:36px;right:36px;top:5px;height:2px;background:linear-gradient(90deg,#6d8bff,#ff7a45,#ff3b5c,#f2c14e)"></div>
+      ${stop("#6d8bff", "Pregame", "9 PM")}${stop("#ff7a45", "Ça chauffe", "10 PM")}${stop("#ff3b5c", "Spicy", "12 AM")}${stop("#f2c14e", "En boîte", "2 AM")}
+    </div>
+    <div style="margin-top:30px;font-size:13px;line-height:1.6;color:#d1cfdd;text-align:center"><b style="color:#ffe08a">Ce soir</b> : tout débloqué, tu ne paies rien.<br><b>Jour 2</b> : on te prévient avant la fin de l'essai.<br><b>Jour 3</b> : l'abonnement démarre si tu restes.</div>
+    <div class="sp"></div>
+    <button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8">Lancer la soirée<small>3 jours offerts, puis 34,97 € par an</small></button>
+    <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
+    <div style="text-align:center;margin-top:10px"><button class="link" id="free">Continuer avec le Pregame gratuit</button></div>
+  </div>`);
+  el.querySelector("#pay").onclick = () => { location.href = PAY.annual; };
+  el.querySelector("#free").onclick = el.querySelector("#cl").onclick = home;
+}
+
 /* ---------- paywall ---------- */
 function paywall(target) {
   let plan = "annual";
@@ -162,8 +212,8 @@ function paywall(target) {
     <button class="x" id="cl">×</button>
     <div class="t1" style="margin-top:6px;padding-right:30px">D'inconnus à meilleurs potes, en une soirée.</div>
     <div style="margin-top:24px">
-      <div style="display:flex;gap:14px;padding:6px 0;align-items:center"><span class="logo" style="color:#6d8bff;font-size:15px">9:00 PM</span><b style="font-size:15px">On ne se connaît pas.</b></div>
-      <div style="display:flex;gap:14px;padding:6px 0;align-items:center"><span class="logo" style="color:#9b6bff;font-size:15px">2:00 AM</span><b style="font-size:15px">On part en boîte ensemble. Potes à vie.</b></div>
+      <div style="display:flex;gap:14px;padding:6px 0;align-items:center"><span class="logo" style="color:#6d8bff;font-size:15px;white-space:nowrap">9:00 PM</span><b style="font-size:15px">On ne se connaît pas.</b></div>
+      <div style="display:flex;gap:14px;padding:6px 0;align-items:center"><span class="logo" style="color:#9b6bff;font-size:15px;white-space:nowrap">2:00 AM</span><b style="font-size:15px">On part en boîte ensemble. Potes à vie.</b></div>
     </div>
     <div class="sp"></div>
     <div class="plan on" data-p="annual"><div><div class="n">Annuel</div><div class="s">3 jours offerts, puis 34,97 € par an</div></div><div class="p">0 €</div></div>
