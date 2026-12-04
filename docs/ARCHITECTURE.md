@@ -46,10 +46,12 @@ Règles de tirage (`app.js`, constante `DOSE`, fonctions `quarterBag`, `nextLeve
 | Produit « 9PM : tous les packs » | `prod_Vk8HyK6TVJN6yJ` |
 | Prix semestre 17,49 € / 6 mois (actuel) | `price_1UixBqCgxG3HuVAFJPkdno4e` |
 | Prix annuel 34,97 € / an (ancien, plus affiché) | `price_1Uie1eCgxG3HuVAFtQq5AIhY` |
-| Prix semaine 6,70 € / semaine | `price_1Uie1eCgxG3HuVAFGTCCHp3E` |
+| Prix semaine 4,69 € / semaine (actuel) | `price_1UixDwCgxG3HuVAFUyyXTCvm` |
+| Prix semaine 6,70 € / semaine (ancien, plus affiché) | `price_1Uie1eCgxG3HuVAFGTCCHp3E` |
 | Lien semestre (3 jours d'essai, carte demandée) | https://buy.stripe.com/8x26oGeK6cwbgWofaa2sM06 (`plink_1UixBuCgxG3HuVAFKphMLDXm`) |
 | Lien annuel (ancien, toujours actif, plus affiché) | https://buy.stripe.com/8x27sK9pM53J35yd222sM04 |
-| Lien semaine | https://buy.stripe.com/6oU00i45sfIn5dG2no2sM05 |
+| Lien semaine | https://buy.stripe.com/4gM8wO9pM3ZF5dG8LM2sM07 (`plink_1UixE0CgxG3HuVAFZFBazNbe`) |
+| Lien semaine 6,70 € (ancien, toujours actif, plus affiché) | https://buy.stripe.com/6oU00i45sfIn5dG2no2sM05 |
 | Coupon 100 % à vie + code promo `IKNOWHUGUES` | coupon `1d3mHErm`, `promo_1Uie1nCgxG3HuVAF3RlFK5Wf` |
 | Portail client (connexion par e-mail) | https://billing.stripe.com/p/login/eVq6oG31o53J21uaTU2sM01 |
 

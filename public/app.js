@@ -5,7 +5,7 @@
 // Code promo IKNOWHUGUES (100 %) accepté sur la page Stripe.
 const PAY = {
   semester: "https://buy.stripe.com/8x26oGeK6cwbgWofaa2sM06",  // 17,49 € pour 6 mois, 3 jours offerts
-  weekly: "https://buy.stripe.com/6oU00i45sfIn5dG2no2sM05"   // 6,70 € par semaine
+  weekly: "https://buy.stripe.com/4gM8wO9pM3ZF5dG8LM2sM07"   // 4,69 € par semaine
 };
 
 const PACKS = [
@@ -87,7 +87,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=15").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=16").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -313,7 +313,7 @@ function paywall1(onClose, w) {
     </div>
     <div class="sp"></div>
     <div class="plan on" data-p="semester"><div><div class="n">Semestre</div><div class="s">Soit 0,67 € par semaine</div></div><div class="p">17,49 €</div></div>
-    <div class="plan" data-p="weekly"><div><div class="n">Semaine</div><div class="s" style="color:var(--mut)">Sans engagement</div></div><div class="p">6,70 €</div></div>
+    <div class="plan" data-p="weekly"><div><div class="n">Semaine</div><div class="s" style="color:var(--mut)">Sans engagement</div></div><div class="p">4,69 €</div></div>
     <button class="btn" id="pay" style="margin-top:14px;background:#5214A8;box-shadow:0 0 28px -6px #5214A8">Continuer</button>
     ${legal}
   </div>`);
@@ -334,7 +334,7 @@ function paywall2() {
       <div style="text-align:center;font-size:14px;margin-top:10px;color:#d1cfdd">Ce soir, c'est toi qui choisis où va la soirée.</div>` + nightFrise(),
     footer: `<button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8;padding:13px">Lancer la soirée<small>3 jours offerts, puis 17,49 € pour 6 mois</small></button>
       <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
-      <div style="text-align:center;margin-top:6px"><a id="wk" href="#" style="font-size:12px;color:#6e6b87">ou 6,70 € la semaine, sans engagement</a></div>`,
+      <div style="text-align:center;margin-top:6px"><a id="wk" href="#" style="font-size:12px;color:#6e6b87">ou 4,69 € la semaine, sans engagement</a></div>`,
     onClose: () => { T("paywall_close", { w: "p2" }); home(); }
   });
   el.querySelector("#pay").onclick = () => { T("checkout_click", { w: "p2", plan: "semester" }); location.href = PAY.semester; };
