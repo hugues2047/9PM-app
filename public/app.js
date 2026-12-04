@@ -52,8 +52,8 @@ async function checkReturn() {
     const r = await fetch("/api/verify?session_id=" + encodeURIComponent(sid || ""));
     const d = await r.json();
     if (d.ok === true) { store.set("unlocked", true); if (d.customer) store.set("customer", d.customer); }
-    else if (d.ok === null && paid) store.set("unlocked", true); // API pas encore configurée : déblocage simple
-  } catch (e) { if (paid) store.set("unlocked", true); }
+    else if (d.reason === "no_key" && paid) store.set("unlocked", true); // seulement si la clé Stripe n'est pas configurée
+  } catch (e) { /* réseau : l'utilisateur pourra « Restaurer mes achats » */ }
 }
 async function restore(done) {
   $modal.innerHTML = `<div class="alert"><div class="b"><h4>Restaurer mes achats</h4><p>L'e-mail utilisé pour le paiement.</p><input id="em" type="email" autocomplete="email" style="width:100%;margin-top:12px;background:#1b1928;border:1px solid #3a3750;border-radius:8px;color:#fff;font:15px -apple-system,'Albert Sans';padding:9px 10px;outline:none"><p id="ms" style="min-height:16px"></p></div><div class="r"><button id="mc">Annuler</button><button id="mo" style="font-weight:700">Restaurer</button></div></div>`;
@@ -72,7 +72,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=5").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=6").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {

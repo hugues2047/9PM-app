@@ -51,7 +51,8 @@ Pas de TVA calculée (franchise en base supposée). Les liens renvoient sur `htt
 - Au retour de Stripe, le site appelle `/api/verify?session_id=…`. Le Worker interroge Stripe et ne débloque que si la session est payée (ou à 0 € avec le code promo).
 - « Restaurer mes achats » : `/api/restore` cherche un abonnement actif ou en essai pour l'e-mail donné.
 - Le déblocage est ensuite gardé sur l'appareil (`localStorage`, clé `9pm_unlocked`).
-- **À faire par Hugues (2 min)** : créer une clé restreinte Stripe (lecture seule : Checkout Sessions, Customers, Subscriptions) et l'ajouter comme secret `STRIPE_KEY` dans Cloudflare (Workers & Pages > 9pm-app > Settings > Variables and Secrets). Tant que ce secret manque, l'API répond 503 et le site débloque sur simple retour de Stripe (`paid=1`), ce qui suffit pour une démo mais se contourne.
+- Secret `STRIPE_KEY` (clé restreinte Stripe, lecture seule : Checkout Sessions, Customers, Subscriptions) configuré dans Cloudflare le 4 décembre 2026 (Workers & Pages > 9pm-app > Settings > Variables and Secrets). Sans ce secret, l'API répondrait `no_key` et le site débloquerait sur simple retour de Stripe.
+- Une session inconnue ou non payée ne débloque rien. Si Stripe ne répond pas, rien n'est débloqué : le joueur peut ensuite « Restaurer mes achats ».
 
 ## Divers
 

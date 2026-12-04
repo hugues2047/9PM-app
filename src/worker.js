@@ -9,6 +9,7 @@ const json = (data, status = 200) =>
 
 async function stripe(env, path) {
   const r = await fetch(STRIPE + path, { headers: { Authorization: `Bearer ${env.STRIPE_KEY}` } });
+  if (r.status === 404) return null;
   if (!r.ok) throw new Error(`stripe ${r.status}`);
   return r.json();
 }
@@ -21,6 +22,7 @@ async function api(url, req, env) {
       const id = url.searchParams.get("session_id") || "";
       if (!/^cs_(live|test)_[A-Za-z0-9]+$/.test(id)) return json({ ok: false, reason: "bad_id" }, 400);
       const s = await stripe(env, `checkout/sessions/${id}`);
+      if (!s) return json({ ok: false, reason: "unknown_session" });
       const ok = s.status === "complete" && (s.payment_status === "paid" || s.payment_status === "no_payment_required");
       return json({ ok, customer: ok ? s.customer : null });
     }
