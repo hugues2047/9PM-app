@@ -87,7 +87,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=13").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=14").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -247,6 +247,20 @@ function packs() {
 }
 
 /* ---------- carte de la nuit ---------- */
+/* frise des heures du paywall 2 (variante C retenue dans le doc des écrans) */
+function nightFrise() {
+  const rows = [["#6d8bff", "9 PM", "Pregame", "GRATUIT", "#8d8aa8"], ["#ff7a45", "10 PM", "Ça chauffe", "OFFERT", "#ffe08a"], ["#ff3b5c", "12 AM", "Spicy", "OFFERT", "#ffe08a"], ["#a46bff", "1 AM", "Hardcore", "OFFERT", "#ffe08a"], ["#ffe08a", "2 AM", "En boîte", "", ""]];
+  let h = `<div style="position:relative;width:256px;height:138px;margin:14px auto 0"><div style="position:absolute;left:62px;top:14px;width:2px;height:112px;background:linear-gradient(180deg,#6d8bff,#ff7a45,#ff3b5c,#a46bff,#ffe08a);box-shadow:rgba(255,59,92,.4) 0 0 8px"></div>`;
+  rows.forEach(([c, t, n, tag, tc], k) => {
+    const y = 14 + k * 28;
+    h += (k ? "" : `<div class="pulse" style="position:absolute;left:55px;top:${y - 8}px;width:16px;height:16px;border-radius:50%;border:2px solid ${c}"></div>`)
+      + `<div style="position:absolute;left:58px;top:${y - 5}px;width:10px;height:10px;border-radius:50%;background:${c};box-shadow:${c} 0 0 10px"></div>`
+      + `<div style="position:absolute;left:0;top:${y - 8}px;width:52px;text-align:right;font-family:'Dela Gothic One';font-size:12px;color:${c};text-shadow:${c} 0 0 8px;white-space:nowrap">${t}</div>`
+      + `<div style="position:absolute;left:76px;top:${y - 8}px;font-size:13px;font-weight:700;color:${k ? "#fff" : "#d1cfdd"};white-space:nowrap">${n}</div>`
+      + (tag ? `<div style="position:absolute;right:0;top:${y - 9}px;font-size:8px;font-weight:800;letter-spacing:.08em;color:${tc};border:1px solid ${tc};border-radius:20px;padding:2px 7px;white-space:nowrap;${tc === "#ffe08a" ? "text-shadow:#E6AA00 0 0 6px" : ""}">${tag}</div>` : "");
+  });
+  return h + `</div>`;
+}
 function nightMap(mode) {
   const line = (x, y, w, r, c1, c2, dim) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:3px;border-radius:2px;transform-origin:0 50%;transform:rotate(${r}deg);background:linear-gradient(90deg,${c1},${c2});box-shadow:${c2}66 0 0 8px;opacity:${dim ? .35 : 1}"></div>`;
   const dot = (x, y, s, c, dim) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${s}px;height:${s}px;border-radius:50%;background:${c};box-shadow:${c} 0 0 10px;border:2px solid #030209;opacity:${dim ? .6 : 1}"></div>`;
@@ -317,7 +331,7 @@ function paywall2() {
   const el = scrollPay({
     bg: "radial-gradient(90% 45% at 50% 18%, rgba(242,193,78,.16), transparent 70%), radial-gradient(110% 60% at 50% 100%, rgba(82,20,168,.35), transparent 70%), var(--bg)",
     top: `<div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;margin-top:10px;color:#ffe08a;text-shadow:#e6aa00 0 0 10px,#e6aa00 0 0 28px">On t'offre la soirée.</div>
-      <div style="text-align:center;font-size:14px;margin-top:10px;color:#d1cfdd">Ce soir, c'est toi qui choisis où va la soirée.</div>` + nightMap("unlock"),
+      <div style="text-align:center;font-size:14px;margin-top:10px;color:#d1cfdd">Ce soir, c'est toi qui choisis où va la soirée.</div>` + nightFrise(),
     footer: `<button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8;padding:13px">Lancer la soirée<small>3 jours offerts, puis 34,97 € par an</small></button>
       <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
       <div style="text-align:center;margin-top:6px"><a id="wk" href="#" style="font-size:12px;color:#6e6b87">ou 6,70 € la semaine, sans engagement</a></div>`,
