@@ -25,7 +25,7 @@ Dernière mise à jour : 3 décembre 2026.
 
 Règles de tirage (`app.js`, constante `DOSE`, fonctions `quarterBag`, `nextLevel`, `pick`, `drawQuestion`, `punish`) :
 - Un seul stock commun (toutes les questions sauf les Spéciales). Le tag `Hardcore` n'est plus lu.
-- Pregame, Ça chauffe, Hardcore : tout le stock, Spicy compris, sans quota (les questions Spicy tombent selon leur poids dans la base). Pack Spicy : uniquement les questions taguées Spicy.
+- Pregame, Ça chauffe, Hardcore : tout le stock, Spicy compris, sans quota (les questions Spicy tombent selon leur poids dans la base). Pack Spicy : uniquement les questions taguées Spicy. Aucune question Spicy dans les 10 premières questions du Pregame.
 - Dosage par quart : nombre de cartes de niveau 1·2·3·4 sur les 11 cases normales du mode 60.
   - Pregame et Spicy : 5·4·2·0, 3·4·3·1, 5·2·3·1, 3·3·3·2.
   - Ça chauffe : 1·5·4·1, 1·3·5·2, 2·3·4·2, 0·3·4·4.

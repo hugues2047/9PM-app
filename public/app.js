@@ -87,7 +87,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=11").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=12").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -145,6 +145,10 @@ function nextLevel() {
 }
 
 function pick(list, lvl) {
+  if (S.pack.id === "pregame" && (S.drawn || 0) < 10) {                                  // pas de Spicy dans les 10 premières questions du Pregame
+    const noSpicy = list.filter(x => !x.t.includes("Spicy")); if (noSpicy.length) list = noSpicy;
+  }
+  S.drawn = (S.drawn || 0) + 1;
   let src = list.filter(x => !S.used.has(x.q)); if (!src.length) src = list.slice();
   let best = Infinity, cands = [];
   // niveau voulu, sinon le niveau au-dessus d'abord, puis celui en dessous (lvl, lvl+1, lvl-1, lvl+2, ...)
@@ -357,7 +361,7 @@ function endPaywall(next) {
 /* ---------- partie ---------- */
 function start(pack) {
   T("pack_start", { pack: pack.id, mode: S.mode });
-  S.pack = pack; S.quarter = 0; S.used = new Set(); S.lastLvl = 0; newQuarter(); dial();
+  S.pack = pack; S.quarter = 0; S.used = new Set(); S.drawn = 0; S.lastLvl = 0; newQuarter(); dial();
 }
 function newQuarter() {
   const n = S.mode === 60 ? 12 : 6;
