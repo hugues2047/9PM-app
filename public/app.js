@@ -87,7 +87,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=9").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=10").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -143,9 +143,9 @@ function nextLevel() {
 
 function pick(list, lvl) {
   let src = list.filter(x => !S.used.has(x.q)); if (!src.length) src = list.slice();
-  // 1. le bon niveau d'abord
   let best = Infinity, cands = [];
-  for (const x of src) { const d = Math.abs(x.i - lvl); if (d < best) { best = d; cands = [x]; } else if (d === best) cands.push(x); }
+  // niveau voulu, sinon le niveau au-dessus d'abord, puis celui en dessous (lvl, lvl+1, lvl-1, lvl+2, ...)
+  for (const x of src) { const e = x.i - lvl, d = e >= 0 ? 2 * e : -2 * e + 1; if (d < best) { best = d; cands = [x]; } else if (d === best) cands.push(x); }
   const x = rnd(cands);
   S.used.add(x.q); S.lastLvl = x.i;
   return x.q;

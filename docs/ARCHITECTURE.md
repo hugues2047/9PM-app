@@ -34,6 +34,7 @@ Règles de tirage (`app.js`, constantes `DOSE`, `SPICY_SHARE`, fonctions `quarte
 - Piège : question taguée Piège au niveau max du quart ; gorgées doublées.
 - Hardcore : gorgées doublées sur toutes les cartes ; « finis ton verre » devient « finis ton verre + 2 gorgées ».
 - Case spéciale : questions Spéciale (hors thèmes « Noël : », etc.), niveau selon le quart et le pack.
+- S'il n'y a plus de question au niveau voulu : niveau au-dessus d'abord, puis en dessous.
 - Pas de répétition : une question ne revient pas dans la soirée (aucune mémoire entre les parties).
 
 ## Stripe
