@@ -102,6 +102,7 @@ document.addEventListener("pointerup", goFullscreen, { once: true });
 const h = (html) => { $app.innerHTML = html; return $app.firstElementChild; };
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);   // majuscule au début de la 2e partie d'une question en deux temps
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 function shade(hex, k) { // k<0 plus sombre, k>0 plus clair
   const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
@@ -492,18 +493,27 @@ function question(kind) {
   const pk = S.pack, i = S.turn % S.players.length, c = pColor(i), q = punish(drawQuestion(kind), DOUBLE(S.pack, kind === "trap"));
   T("question", { kind, pack: pk.id, q: S.quarter });
   const special = kind === "special", trap = kind === "trap";
+  // question en deux temps : dans la base, « [pause] » (ou tout texte entre crochets) coupe la question ; le joueur appuie quand il a fait la 1re partie
+  const steps = q.split(/\s*\[[^\]]*\]\s*/).filter(Boolean).slice(0, 2).map((t, k) => (k ? cap(t) : t));
   const line = trap ? TRAP.line : special ? shade(pk.col, .45) : qCol(pk, S.quarter);
   const card = `<div class="qcard" style="border:1px solid ${line};box-shadow:${trap ? "rgb(140,70,255)" : line} 0 0 44px -16px;${trap ? `background:${TRAP.fill}` : ""}">
     ${trap ? `<div class="kick" style="color:${TRAP.txt}">PIÈGE</div>` : ""}
-    <div style="${trap ? "color:#ebe1ff;font-size:22px" : ""}">${esc(q)}</div></div>`;
+    <div id="qt" style="${trap ? "color:#ebe1ff;font-size:22px" : ""}">${esc(steps[0])}</div></div>`;
   const el = h(`<div class="scr">
     <button class="x" id="qx" style="font-size:18px">×</button>
     ${special ? `<div style="text-align:center"><div class="neon" style="font-size:28px;color:${shade(pk.col, .45)};text-shadow:0 0 14px ${pk.col}">Plus loin dans la nuit</div><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#d1cfdd;margin-top:8px">question spéciale, pour toute la table</div></div>` : neonName(player(), i, 38)}
     ${card}
-    <button class="obtn" id="nx" style="border-color:${trap ? TRAP.txt : shade(pk.col, .3)}">Suivant</button>
+    <button class="obtn" id="nx" style="border-color:${trap ? TRAP.txt : shade(pk.col, .3)}">${steps.length > 1 ? "Appuie quand c'est fait" : "Suivant"}</button>
   </div>`);
   el.querySelector("#qx").onclick = confirmQuit;
+  let step = 0;
   el.querySelector("#nx").onclick = () => {
+    if (step < steps.length - 1) {
+      step++; const qt = el.querySelector("#qt");
+      qt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).onfinish = () => { qt.textContent = steps[step]; qt.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" }); };
+      if (step === steps.length - 1) el.querySelector("#nx").textContent = "Suivant";
+      return;
+    }
     if (!special) S.turn++;
     if (special) { S.turn++; nextQuarter(); } else dial();
   };
