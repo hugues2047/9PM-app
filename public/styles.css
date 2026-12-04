@@ -1,17 +1,19 @@
 :root{--bg:#030209;--ink:#f4f3ff;--mut:#8d8aa8;--dim:#6e6b87}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#000;color:var(--ink);font-family:"Albert Sans",system-ui,sans-serif;overscroll-behavior:none}
-#app{position:relative;max-width:440px;height:100dvh;margin:0 auto;background:var(--bg);overflow:hidden}
-.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:max(54px,env(safe-area-inset-top)) 22px max(26px,env(safe-area-inset-bottom));animation:fadeIn .35s ease}
+#app{position:relative;width:var(--lw,100%);height:var(--lh,100dvh);margin:0 auto;background:var(--bg);overflow:hidden;zoom:var(--z,1)}
+:root{--st:calc(env(safe-area-inset-top) / var(--z,1));--sb:calc(env(safe-area-inset-bottom) / var(--z,1))}
+.alert{zoom:var(--z,1)}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:max(54px,var(--st)) 22px max(26px,var(--sb));animation:fadeIn .35s ease}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .sp{flex:1}
-.t1{font-family:"Dela Gothic One";font-size:30px;line-height:1.08}
+.t1{font-family:"Dela Gothic One";font-size:26px;line-height:1.1}
 .mut{color:var(--mut);font-size:14px;line-height:1.45}
 .btn{display:block;width:100%;border:0;text-align:center;padding:17px;border-radius:18px;font-family:"Dela Gothic One";font-size:17px;color:#fff;background:#1A44C8;box-shadow:0 0 30px -6px #1A44C8;cursor:pointer;transition:background-color .6s,box-shadow .6s}
 .btn small{display:block;font-family:"Albert Sans";font-size:12px;font-weight:600;margin-top:4px;opacity:.9}
-.obtn{display:block;width:100%;background:transparent;color:#fff;border:1.5px solid #ff7a45;border-radius:16px;padding:15px;font-family:"Dela Gothic One";font-size:15px;cursor:pointer}
+.obtn{display:block;width:100%;margin-top:28px;background:transparent;color:#fff;border:1px solid #ff7a45;border-radius:18px;padding:16px;font-family:"Albert Sans";font-weight:800;font-size:16px;cursor:pointer}
 .link{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;font-family:inherit}
-.x{position:absolute;top:max(50px,env(safe-area-inset-top));right:20px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--dim);background:none;border:0;cursor:pointer;z-index:6}
+.x{position:absolute;top:max(50px,var(--st));right:20px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;color:var(--mut);background:none;border:0;cursor:pointer;z-index:6}
 .logo{font-family:"Orbitron";font-weight:800;line-height:1}
 .logo small{font-size:.38em;color:#fff;text-shadow:0 0 8px #fff;margin-left:4px}
 .neon{font-family:"Dela Gothic One";font-size:34px;line-height:1.1;text-align:center}
@@ -38,24 +40,28 @@ html,body{height:100%;background:#000;color:var(--ink);font-family:"Albert Sans"
 @keyframes hmNT{0.00%,18.50%{color:#6d8bff}20.50%,58.50%{color:#ff8a5c}60.50%,78.50%{color:#ff5c78}80.50%,98.50%{color:#b48cff}100%{color:#6d8bff}}
 .clip{overflow:hidden}
 /* joueurs */
-.inp{display:flex;gap:10px;margin-top:22px}
-.inp input{flex:1;background:#0e0c1a;border:1px solid #2a2740;border-radius:14px;color:#fff;font:600 16px "Albert Sans";padding:14px 16px;outline:none}
-.inp button{width:52px;border-radius:14px;border:0;background:#1A44C8;color:#fff;font-size:24px;cursor:pointer}
-.plist{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;margin-top:14px;overflow:auto}
+.inp{display:flex;align-items:center;margin-top:18px;border:1px solid #2a2845;border-radius:16px;padding:0 6px 0 16px}
+.inp input{flex:1;min-width:0;background:none;border:0;color:#fff;font:15px "Albert Sans";padding:15px 0;outline:none}
+.inp input::placeholder{color:var(--mut)}
+.inp button{width:40px;height:40px;border:0;background:none;color:#5d7bff;font:18px "Dela Gothic One";cursor:pointer}
+.plist{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;margin:18px 0;overflow:auto}
 .prow{display:flex;align-items:center;justify-content:center;gap:12px}
-.prow .neon{font-size:30px}
-.prow button{background:none;border:0;color:var(--dim);font-size:20px;cursor:pointer}
+.prow .neon{font-size:32px}
+.prow button{background:none;border:0;color:#4a4766;font-size:18px;cursor:pointer}
 /* packs */
-.pk{display:flex;justify-content:space-between;align-items:center;gap:12px;border:2px solid;border-radius:20px;padding:16px 18px;margin-top:12px;cursor:pointer;background:#07060f}
-.pk .n{font-family:"Dela Gothic One";font-size:20px}
-.pk .s{font-size:13px;color:#c9c6dc;margin-top:3px}
+.pk{display:flex;justify-content:space-between;align-items:center;gap:12px;border:2px solid;border-radius:18px;padding:14px 16px;margin-top:10px;cursor:pointer;background:#08071a}
+.pk .n{font-family:"Dela Gothic One";font-size:16px}
+.pk .s{font-size:12px;color:var(--mut);margin-top:2px}
+.pk .tag{font-size:11px;font-weight:800;padding:5px 9px;border-radius:9px;letter-spacing:.04em;white-space:nowrap}
+.pk .lk{flex:none;width:16px;height:13px;border:2px solid var(--mut);border-radius:3px;position:relative;margin:8px 4px 0 0}
+.pk .lk:before{content:"";position:absolute;left:1px;top:-9px;width:8px;height:8px;border:2px solid var(--mut);border-bottom:0;border-radius:6px 6px 0 0}
 .pk .h{font-family:"Orbitron";font-weight:800;font-size:13px;white-space:nowrap}
-.seg{display:flex;background:#0e0c1a;border-radius:14px;padding:4px;margin-top:18px}
-.seg button{flex:1;border:0;background:none;color:var(--mut);font:700 14px "Albert Sans";padding:11px;border-radius:11px;cursor:pointer}
-.seg button.on{background:#23203a;color:#fff}
+.seg{display:flex;gap:4px;border:1px solid #2a2845;border-radius:14px;padding:4px;margin-top:auto}
+.seg button{flex:1;border:0;background:none;color:var(--mut);font:700 13px "Albert Sans";padding:9px;border-radius:10px;cursor:pointer}
+.seg button.on{background:#2a2845;color:var(--ink)}
 .lock{font-size:12px;color:var(--mut)}
 /* cadran */
-.dial{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:28px auto 0;cursor:pointer}
+.dial{position:relative;width:min(260px,100%);aspect-ratio:1;margin:30px auto 0;cursor:pointer;flex:none}
 .dial svg{width:100%;height:100%;overflow:visible;display:block}
 .dial .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
 .dial .t{font-family:"Orbitron";font-weight:800;font-size:30px;color:#fff}
@@ -63,13 +69,15 @@ html,body{height:100%;background:#000;color:var(--ink);font-family:"Albert Sans"
 .dial .l{font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-top:6px}
 .breathe{animation:breathe 2s ease-in-out infinite}
 @keyframes breathe{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 14px var(--c))}}
-.hint{text-align:center;color:var(--mut);font-size:12px;letter-spacing:.04em;opacity:0;transition:opacity .6s}
+.hint{text-align:center;color:var(--mut);font-size:12px;letter-spacing:.08em;margin-bottom:10px;opacity:0;transition:opacity .6s}
 .cd{text-align:center}
 .cd .bar{width:120px;height:2px;margin:0 auto 14px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
 .cd .bar div{height:100%;background:#d1cfdd;width:100%;transition:width 5s linear}
 .hcbtn{display:inline-block;padding:11px 22px;border-radius:14px;border:1.5px solid #a46bff;color:#c3a0ff;font-family:"Dela Gothic One";font-size:15px;background:none;box-shadow:0 0 22px -6px #5214A8;cursor:pointer;margin-bottom:12px}
 /* question */
-.qcard{margin:auto 0;border-radius:26px;padding:28px 22px;text-align:center;font-weight:800;font-size:24px;line-height:1.25;background:rgba(8,6,22,.9)}
+.qcard{width:100%;margin:auto 0;border-radius:26px;padding:28px 22px;text-align:center;font-weight:800;font-size:25px;line-height:1.25;background:rgba(8,6,22,.9)}
+.qcard.tr{padding:30px 22px}
+.qs{padding:54px 24px 24px;padding-top:max(54px,var(--st));padding-bottom:max(24px,var(--sb))}
 .kick{font-size:12px;font-weight:800;letter-spacing:.22em;margin-bottom:14px}
 /* big hour */
 .bigh{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3}
@@ -87,10 +95,11 @@ html,body{height:100%;background:#000;color:var(--ink);font-family:"Albert Sans"
 .alert .r .d{color:#ff453a;font-weight:700}
 /* paywall */
 .pw .map{margin:18px auto 0}
-.plan{display:flex;justify-content:space-between;align-items:center;border:1.5px solid #2a2740;border-radius:16px;padding:14px 16px;margin-top:10px;cursor:pointer}
-.plan.on{border-color:#a46bff;box-shadow:0 0 22px -8px #8c46ff}
-.plan .n{font-weight:800;font-size:16px}
-.plan .s{font-size:12px;color:#c3a0ff;font-weight:700;margin-top:2px}
+.plan{display:flex;justify-content:space-between;align-items:center;border:1px solid #2a2845;border-radius:16px;padding:13px 15px;margin-top:10px;cursor:pointer}
+.plan.on{border:2px solid #7d4bd6;padding:12px 14px;box-shadow:0 0 22px -6px #5214A8}
+.plan .n{font-weight:800;font-size:15px}
+.plan .s{font-size:12px;color:var(--mut)}
+.plan.on .s{color:#c3a0ff;font-weight:700}
 .plan .p{font-family:"Dela Gothic One";font-size:17px}
 .promo{display:flex;gap:8px;margin-top:10px}
 .promo input{flex:1;background:#0e0c1a;border:1px solid #2a2740;border-radius:12px;color:#fff;font:600 14px "Albert Sans";padding:11px 12px;outline:none;text-transform:uppercase}
@@ -105,5 +114,5 @@ html,body{height:100%;background:#000;color:var(--ink);font-family:"Albert Sans"
 @keyframes nudge{0%,55%,100%{translate:0 0;opacity:1}25%{translate:0 6px;opacity:.55}}
 .chk{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:700;color:#fff;margin-bottom:12px}.chk i{display:inline-block;width:5px;height:10px;border-right:2.5px solid #78e696;border-bottom:2.5px solid #78e696;transform:rotate(45deg);margin-top:-3px}
 .plan .p small{display:block;font-family:"Albert Sans";font-size:12px;font-weight:700;color:#c3a0ff;text-align:right;margin-top:2px;letter-spacing:0}
-.sheet{position:absolute;left:0;right:0;bottom:0;z-index:7;padding:24px 22px max(26px,env(safe-area-inset-bottom));background:rgba(16,10,24,.97);border-radius:28px 28px 0 0;animation:sheetUp .6s cubic-bezier(.2,.8,.2,1)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:7;padding:24px 22px max(26px,var(--sb));background:rgba(16,10,24,.97);border-radius:28px 28px 0 0;animation:sheetUp .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}

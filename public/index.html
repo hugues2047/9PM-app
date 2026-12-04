@@ -9,15 +9,26 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;600;700;800&family=Dela+Gothic+One&family=Orbitron:wght@800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=22">
+<link rel="stylesheet" href="styles.css?v=23">
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
+<script>
+/* l'écran est dessiné sur une base de 300 px de large (comme les maquettes du doc) puis agrandi pour remplir l'écran */
+(function () {
+  const fit = () => {
+    if (document.activeElement && document.activeElement.tagName === "INPUT") return; // clavier ouvert : on ne redimensionne pas
+    const W = innerWidth, H = innerHeight, z = Math.min(W / 300, H / 620), r = document.documentElement.style;
+    r.setProperty("--z", z); r.setProperty("--lw", Math.min(W / z, 340) + "px"); r.setProperty("--lh", H / z + "px");
+  };
+  fit(); addEventListener("resize", fit); addEventListener("orientationchange", () => setTimeout(fit, 300));
+})();
+</script>
 <div id="app"></div>
 <div id="modal" class="modal hidden"></div>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

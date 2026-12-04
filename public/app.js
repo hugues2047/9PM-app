@@ -200,8 +200,8 @@ function home() {
       <div class="mut" style="font-size:16px;margin-top:12px;position:relative">D'inconnus à meilleurs potes, en une soirée.</div>
     </div>
     <div class="sp"></div>
-    <button class="btn" id="go" style="position:relative;margin-bottom:40px">Lancer la soirée</button>
-    <button id="gear" aria-label="Réglages" style="position:absolute;top:max(56px,env(safe-area-inset-top));right:24px;width:22px;height:22px;border-radius:50%;border:3px dotted #8d8aa8;background:none;cursor:pointer;z-index:6"></button>
+    <button class="btn" id="go" style="position:relative;margin-bottom:68px">Lancer la soirée</button>
+    <button id="gear" aria-label="Réglages" style="position:absolute;top:max(56px,var(--st));right:24px;width:18px;height:18px;padding:0;border-radius:50%;border:3px dotted #8d8aa8;background:none;cursor:pointer;z-index:6"><div style="width:6px;height:6px;border-radius:50%;background:#8d8aa8;margin:3px auto 0"></div></button>
   </div>`);
   el.addEventListener("pointerdown", () => el.classList.add("paused"), { once: true });
   el.querySelector("#go").onclick = players;
@@ -210,9 +210,9 @@ function home() {
 
 /* ---------- joueurs ---------- */
 function players() {
-  const el = h(`<div class="scr">
+  const el = h(`<div class="scr" style="background:radial-gradient(90% 55% at 50% 55%, rgba(82,20,168,.22), transparent 75%), var(--bg)">
     <button class="x" id="bk">×</button>
-    <div class="t1">Qui joue ce soir ?</div>
+    <div class="t1" style="padding-right:34px">Qui joue ce soir ?</div>
     <form class="inp" id="f"><input id="nm" maxlength="14" placeholder="Ajouter un prénom" autocomplete="off"><button>+</button></form>
     <div class="plist" id="pl"></div>
     <button class="btn" id="ok" style="margin-top:14px"></button>
@@ -235,9 +235,9 @@ function packs() {
   const el = h(`<div class="scr">
     <button class="x" id="bk">×</button>
     <div class="t1" style="padding-right:34px">On commence par où ?</div>
-    <div style="margin-top:10px">${PACKS.map((p, i) => `<div class="pk" data-i="${i}" style="border-color:${p.col};${unlocked() || p.free ? `box-shadow:0 0 24px -8px ${p.col}` : "opacity:.8"}">
+    <div style="margin-top:10px">${PACKS.map((p, i) => `<div class="pk" data-i="${i}" style="border-color:${p.col};${unlocked() || p.free ? `box-shadow:0 0 24px -8px ${p.col}` : ""}">
       <div><div class="n">${p.name}</div><div class="s">${p.sub}</div></div>
-      ${p.free && !unlocked() ? `<div class="lock" style="color:#8aa4ff">Offert</div>` : ""}</div>`).join("")}</div>
+      ${unlocked() ? "" : p.free ? `<div class="tag" style="background:rgba(26,68,200,.25);color:#8aa4ff">Offert</div>` : `<div class="lk"></div>`}</div>`).join("")}</div>
     <div class="sp"></div>
     <div class="seg"><button data-m="30">30 questions</button><button data-m="60">60 questions</button></div>
   </div>`);
@@ -286,12 +286,12 @@ const trialSection = () => {
 /* page scrollable en boucle (paywall 2 et paywall de fin), footer collé */
 function scrollPay({ bg, top, footer, onClose }) {
   const sec = (inner, pad) => `<section style="height:100%;scroll-snap-align:start;display:flex;flex-direction:column;padding:${pad}">${inner}</section>`;
-  const A = sec(top + `<div class="sp"></div><div id="hint" style="text-align:center;font-size:12px;color:#8d8aa8;transition:opacity .4s">Comment marche l'essai<div class="nudge" style="width:9px;height:9px;border-right:2px solid #8d8aa8;border-bottom:2px solid #8d8aa8;transform:rotate(45deg);margin:6px auto 0"></div></div>`, "max(54px,env(safe-area-inset-top)) 22px 200px");
-  const B = sec(`<div class="sp"></div>` + trialSection() + `<div class="sp"></div>`, "max(54px,env(safe-area-inset-top)) 22px 200px");
+  const A = sec(top + `<div class="sp"></div><div id="hint" style="text-align:center;font-size:12px;color:#8d8aa8;transition:opacity .4s">Comment marche l'essai<div class="nudge" style="width:9px;height:9px;border-right:2px solid #8d8aa8;border-bottom:2px solid #8d8aa8;transform:rotate(45deg);margin:6px auto 0"></div></div>`, "max(54px,var(--st)) 22px 200px");
+  const B = sec(`<div class="sp"></div>` + trialSection() + `<div class="sp"></div>`, "max(54px,var(--st)) 22px 200px");
   const el = h(`<div class="scr" style="padding:0;background:${bg}">
     <div id="sc" style="position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none">${B}${A}${B}${A}</div>
     <button class="x" id="cl">×</button>
-    <div style="position:absolute;left:22px;right:22px;bottom:max(22px,env(safe-area-inset-bottom));z-index:5">${footer}</div></div>`);
+    <div style="position:absolute;left:22px;right:22px;bottom:max(22px,var(--sb));z-index:5">${footer}</div></div>`);
   const sc = el.querySelector("#sc"), H = () => sc.clientHeight;
   requestAnimationFrame(() => { sc.scrollTop = H(); });
   let t; sc.addEventListener("scroll", () => {
@@ -331,7 +331,7 @@ function paywall2(back = home) {
   T("paywall_view", { w: "p2" }); store.set("p2n", store.get("p2n", 0) + 1);
   const el = scrollPay({
     bg: "radial-gradient(90% 45% at 50% 18%, rgba(242,193,78,.16), transparent 70%), radial-gradient(110% 60% at 50% 100%, rgba(82,20,168,.35), transparent 70%), var(--bg)",
-    top: `<div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;margin-top:10px;color:#ffe08a;text-shadow:#e6aa00 0 0 10px,#e6aa00 0 0 28px">On t'offre la soirée.</div>
+    top: `<div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;margin-top:64px;color:#ffe08a;text-shadow:#e6aa00 0 0 10px,#e6aa00 0 0 28px">On t'offre la soirée.</div>
       <div style="text-align:center;font-size:14px;margin-top:10px;color:#d1cfdd">Ce soir, c'est toi qui choisis où va la soirée.</div>` + nightFrise(),
     footer: `<div class="chk"><i></i>Rien à payer aujourd'hui</div>
       <button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8;padding:13px">Lance la soirée<small>3 jours offerts, puis 17,49 € / 6 mois</small></button>
@@ -364,7 +364,7 @@ function endPaywall(next) {
   T("paywall_view", { w: "end" });
   S.pack = next; S.quarter = 0; newQuarter();
   const el = dial({ locked: true });
-  const sh = document.createElement("div"); sh.className = "sheet"; sh.style.borderTop = `1px solid ${next.col}8c`;
+  const sh = document.createElement("div"); sh.className = "sheet"; sh.style.borderTop = `1px solid ${next.col}8c`; sh.style.boxShadow = `0 -20px 50px -20px ${next.col}99`;
   sh.innerHTML = `<div style="width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin:0 auto 16px"></div>
     <div style="font-family:'Dela Gothic One';font-size:26px;line-height:1.1">On enchaîne ?</div>
     <div class="mut" style="font-size:14px;margin-top:8px;color:#d1cfdd">${next.name} commence. Les questions montent d'un cran.</div>
@@ -417,7 +417,7 @@ function dial(opts = {}) {
   const pk = S.pack, i = S.turn % S.players.length, col = qCol(pk, S.quarter);
   const el = h(`<div class="scr" style="align-items:center">
     <button class="x" id="qx" style="font-size:18px">×</button>
-    ${neonName(player(), i)}
+    <div style="margin-top:42px">${neonName(player(), i)}</div>
     <div class="dial breathe" id="dl" style="--c:${col}">${dialSVG(pk, S.quarter, S.cells, opts.fromProg ?? S.quarter)}
       <div class="ctr"><div class="t" id="tm" style="text-shadow:0 0 16px ${col}">${opts.fromTime || timeOf(pk, S.quarter)}<span>${pk.ampm}</span></div><div class="l" style="color:${shade(pk.col, .45)}">${pk.name}</div></div></div>
     <div class="sp"></div>
@@ -496,12 +496,13 @@ function question(kind) {
   // question en deux temps : dans la base, « [pause] » (ou tout texte entre crochets) coupe la question ; le joueur appuie quand il a fait la 1re partie
   const steps = q.split(/\s*\[[^\]]*\]\s*/).filter(Boolean).slice(0, 2).map((t, k) => (k ? cap(t) : t));
   const line = trap ? TRAP.line : special ? shade(pk.col, .45) : qCol(pk, S.quarter);
-  const card = `<div class="qcard" style="border:1px solid ${line};box-shadow:${trap ? "rgb(140,70,255)" : line} 0 0 44px -16px;${trap ? `background:${TRAP.fill}` : ""}">
+  const card = `<div class="qcard${trap ? " tr" : ""}" style="border:1px solid ${line};box-shadow:${trap ? "rgb(140,70,255) 0 0 44px -14px" : line + " 0 0 40px -18px"};${special ? "margin:24px 0 auto;" : ""}${trap ? `background:${TRAP.fill}` : ""}">
     ${trap ? `<div class="kick" style="color:${TRAP.txt}">PIÈGE</div>` : ""}
-    <div id="qt" style="${trap ? "color:#ebe1ff;font-size:22px" : ""}">${esc(steps[0])}</div></div>`;
-  const el = h(`<div class="scr">
+    <div id="qt" style="${trap ? "color:#ebe1ff;font-size:22px;line-height:1.3" : ""}">${esc(steps[0])}</div></div>`;
+  const bg = trap ? "radial-gradient(80% 50% at 50% 50%, rgba(140,70,255,.22), transparent 70%)" : `radial-gradient(90% 50% at 50% 100%, ${pk.col}33, transparent 70%)`;
+  const el = h(`<div class="scr qs" style="background:${bg}, var(--bg)">
     <button class="x" id="qx" style="font-size:18px">×</button>
-    ${special ? `<div style="text-align:center"><div class="neon" style="font-size:28px;color:${shade(pk.col, .45)};text-shadow:0 0 14px ${pk.col}">Plus loin dans la nuit</div><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#d1cfdd;margin-top:8px">question spéciale, pour toute la table</div></div>` : neonName(player(), i, 38)}
+    ${special ? `<div style="text-align:center"><div class="neon" style="font-size:32px;color:${pk.neon};text-shadow:${pk.col} 0 0 6px,${pk.col} 0 0 18px,${pk.col} 0 0 42px">Plus loin dans la nuit</div><div style="font-size:13px;letter-spacing:.08em;color:#d1cfdd;margin-top:8px">question spéciale</div></div>` : neonName(player(), i, 38)}
     ${card}
     <button class="obtn" id="nx" style="border-color:${trap ? TRAP.txt : shade(pk.col, .3)}">${steps.length > 1 ? "Appuie quand c'est fait" : "Suivant"}</button>
   </div>`);
@@ -536,7 +537,7 @@ async function endOfHour() {
   const played = S.cells.map(c => ({ ...c, played: true }));
   const el = h(`<div class="scr" style="padding:0">
     ${next ? `<button class="x" id="qx" style="font-size:18px;z-index:8">×</button>` : ""}
-    <div id="od" class="scr" style="align-items:center;transition:opacity .8s;z-index:4">${neonName(player(), S.turn % S.players.length)}<div class="dial">${dialSVG(cur, 3, played, 4)}<div class="ctr"><div class="t">${cur.hour}:45<span>${cur.ampm}</span></div><div class="l" style="color:${shade(cur.col, .45)}">${cur.name}</div></div></div></div>
+    <div id="od" class="scr" style="align-items:center;transition:opacity .8s;z-index:4"><div style="margin-top:42px">${neonName(player(), S.turn % S.players.length)}</div><div class="dial">${dialSVG(cur, 3, played, 4)}<div class="ctr"><div class="t">${cur.hour}:45<span>${cur.ampm}</span></div><div class="l" style="color:${shade(cur.col, .45)}">${cur.name}</div></div></div></div>
     <div class="bglow" id="gw" style="background-color:${from.g}"></div>
     <div class="bigh" id="bh" style="opacity:0;transition:opacity .8s">
       <div class="clip" style="height:64px"><div id="r1" style="font-size:56px;transition:transform .9s cubic-bezier(.3,0,.2,1.3)">${line(from)}${line(to)}</div></div>
@@ -558,7 +559,7 @@ async function endOfHour() {
 function finale(el, to) {
   T("night_end", { pack: S.pack.id });
   const b = document.createElement("div");
-  b.style.cssText = "position:absolute;left:22px;right:22px;bottom:max(40px,env(safe-area-inset-bottom));z-index:4;animation:fadeIn .6s ease";
+  b.style.cssText = "position:absolute;left:22px;right:22px;bottom:max(40px,var(--sb));z-index:4;animation:fadeIn .6s ease";
   b.innerHTML = `<button class="btn" id="rj" style="background:#B88A00;box-shadow:0 0 28px -6px #E6AA00">Rejouer</button><div style="text-align:center;margin-top:14px"><button class="link" id="te">Terminer la soirée</button></div>`;
   el.appendChild(b);
   b.querySelector("#rj").onclick = packs;
