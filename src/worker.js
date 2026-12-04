@@ -15,7 +15,54 @@ async function stripe(env, path) {
 }
 const ACTIVE = new Set(["active", "trialing"]);
 
+// ---------- mesure d'audience maison (D1) ----------
+const EVENTS = new Set(["visit", "home", "paywall_view", "paywall_close", "checkout_click", "purchase", "restore", "players", "pack_start",
+  "question", "quarter", "hour", "pack_change", "quit", "night_end", "settings", "fullscreen"]);
+function device(ua = "") { return /iPhone|iPad|iPod/.test(ua) ? "ios" : /Android/.test(ua) ? "android" : /Mobile/.test(ua) ? "mobile" : "desktop"; }
+async function track(req, env) {
+  const len = +(req.headers.get("content-length") || 0);
+  if (len > 4000) return new Response(null, { status: 413 });
+  const b = await req.json().catch(() => null);
+  const list = Array.isArray(b) ? b.slice(0, 20) : b ? [b] : [];
+  const now = Date.now(), day = new Date(now + 3600e3).toISOString().slice(0, 10); // jour à l'heure de Paris (UTC+1)
+  const country = (req.cf && req.cf.country) || "", dev = device(req.headers.get("user-agent") || "");
+  const stmts = [];
+  for (const e of list) {
+    if (!e || !EVENTS.has(e.n)) continue;
+    const s = (v, m) => (typeof v === "string" ? v.slice(0, m) : null);
+    stmts.push(env.DB.prepare("INSERT INTO events (ts, day, vid, sid, name, props, ref, country, device) VALUES (?,?,?,?,?,?,?,?,?)")
+      .bind(now, day, s(e.v, 40), s(e.s, 40), e.n, e.p ? JSON.stringify(e.p).slice(0, 500) : null, s(e.r, 200), country, dev));
+  }
+  if (stmts.length) await env.DB.batch(stmts);
+  return new Response(null, { status: 204 });
+}
+async function sha256(t) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+async function stats(url, req, env) {
+  const pw = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
+  if (!pw || (await sha256(pw)) !== env.STATS_PW_SHA256) return json({ ok: false }, 401);
+  const days = Math.min(90, Math.max(1, +url.searchParams.get("days") || 7));
+  const since = new Date(Date.now() + 3600e3 - (days - 1) * 864e5).toISOString().slice(0, 10);
+  const q = (sql, ...p) => env.DB.prepare(sql).bind(since, ...p).all().then(r => r.results);
+  const [daily, funnel, paywalls, checkouts, packs, modes, depth, refs, countries, devices, players, quits] = await Promise.all([
+    q("SELECT day, COUNT(DISTINCT vid) visitors, COUNT(DISTINCT sid) sessions FROM events WHERE day>=? AND name='visit' GROUP BY day ORDER BY day"),
+    q("SELECT name, COUNT(DISTINCT vid) n FROM events WHERE day>=? AND name IN ('visit','paywall_view','checkout_click','purchase','players','pack_start','hour','night_end') GROUP BY name"),
+    q("SELECT json_extract(props,'$.w') w, COUNT(*) views, COUNT(DISTINCT vid) people FROM events WHERE day>=? AND name='paywall_view' GROUP BY w"),
+    q("SELECT json_extract(props,'$.w') w, json_extract(props,'$.plan') plan, COUNT(*) n FROM events WHERE day>=? AND name='checkout_click' GROUP BY w, plan"),
+    q("SELECT json_extract(props,'$.pack') pack, COUNT(*) n FROM events WHERE day>=? AND name='pack_start' GROUP BY pack ORDER BY n DESC"),
+    q("SELECT json_extract(props,'$.mode') mode, COUNT(*) n FROM events WHERE day>=? AND name='pack_start' GROUP BY mode"),
+    q("SELECT json_extract(props,'$.pack') pack, json_extract(props,'$.q') quarter, COUNT(*) n FROM events WHERE day>=? AND name='quarter' GROUP BY pack, quarter ORDER BY pack, quarter"),
+    q("SELECT COALESCE(NULLIF(ref,''),'direct') ref, COUNT(DISTINCT vid) n FROM events WHERE day>=? AND name='visit' GROUP BY ref ORDER BY n DESC LIMIT 15"),
+    q("SELECT country, COUNT(DISTINCT vid) n FROM events WHERE day>=? AND name='visit' GROUP BY country ORDER BY n DESC LIMIT 10"),
+    q("SELECT device, COUNT(DISTINCT vid) n FROM events WHERE day>=? AND name='visit' GROUP BY device ORDER BY n DESC"),
+    q("SELECT ROUND(AVG(json_extract(props,'$.n')),1) avg, COUNT(*) n FROM events WHERE day>=? AND name='players'"),
+    q("SELECT COALESCE(json_extract(props,'$.pack'),'?') || ', quart ' || (COALESCE(json_extract(props,'$.q'),0)+1) at, COUNT(*) n FROM events WHERE day>=? AND name='quit' GROUP BY at ORDER BY n DESC")
+  ]);
+  return json({ ok: true, days, since, daily, funnel, paywalls, checkouts, packs, modes, depth, refs, countries, devices, players: players[0], quits });
+}
+
 async function api(url, req, env) {
+  if (url.pathname === "/api/e" && req.method === "POST") return env.DB ? track(req, env) : new Response(null, { status: 204 });
+  if (url.pathname === "/api/stats") return stats(url, req, env);
   if (!env.STRIPE_KEY) return json({ ok: null, reason: "no_key" }, 503);
   try {
     if (url.pathname === "/api/verify") {

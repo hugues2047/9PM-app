@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>9PM : stats</title>
+<style>
+  body{background:#030209;color:#e9e7f2;font:14px/1.5 "Albert Sans",system-ui,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:24px;margin:0 0 4px} h2{font-size:15px;margin:28px 0 8px;color:#c3a0ff}
+  .mut{color:#8d8aa8} .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  input,select,button{background:#0e0c1a;border:1px solid #2a2740;border-radius:10px;color:#fff;font:inherit;padding:9px 12px}
+  button{background:#5214A8;border:0;cursor:pointer;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:16px}
+  .k{background:#0e0c1a;border:1px solid #23203a;border-radius:14px;padding:12px 14px} .k b{display:block;font-size:24px}
+  table{width:100%;border-collapse:collapse} td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #1d1b2e} th{color:#8d8aa8;font-weight:600}
+  .bar{height:8px;border-radius:4px;background:#8c46ff;min-width:2px}
+</style>
+</head>
+<body>
+<h1>9PM : stats</h1>
+<div class="mut">Mesure d'audience maison, anonyme. Jours à l'heure de Paris.</div>
+<div class="row" style="margin-top:16px" id="login">
+  <input id="pw" type="password" placeholder="Mot de passe" autocomplete="current-password">
+  <select id="days"><option value="1">Aujourd'hui</option><option value="7" selected>7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select>
+  <button id="go">Afficher</button><span id="err" class="mut"></span>
+</div>
+<div id="out"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+try { $("pw").value = localStorage.getItem("9pm_stats_pw") || ""; } catch (e) {}
+const LBL = { visit: "Visiteurs", paywall_view: "Ont vu un paywall", checkout_click: "Ont cliqué payer", purchase: "Ont payé (vérifié)", players: "Ont lancé une soirée (joueurs)", pack_start: "Ont démarré un pack", hour: "Ont fini une heure", night_end: "Sont allés jusqu'à 2 AM" };
+const W = { p1: "Paywall 1 (ouverture)", p2: "Paywall 2 (relance)", pack: "Pack payant touché", end: "Fin du Pregame" };
+function table(rows, cols, bar) {
+  if (!rows || !rows.length) return `<div class="mut">Rien pour l'instant.</div>`;
+  const max = bar ? Math.max(...rows.map(r => +r[bar] || 0), 1) : 1;
+  return `<table><tr>${cols.map(c => `<th>${c[1]}</th>`).join("")}${bar ? "<th></th>" : ""}</tr>${rows.map(r => `<tr>${cols.map(c => `<td>${esc(c[2] ? c[2](r[c[0]]) : r[c[0]])}</td>`).join("")}${bar ? `<td style="width:35%"><div class="bar" style="width:${(+r[bar] || 0) / max * 100}%"></div></td>` : ""}</tr>`).join("")}</table>`;
+}
+async function load() {
+  const pw = $("pw").value; $("err").textContent = "…";
+  const r = await fetch("/api/stats?days=" + $("days").value, { headers: { authorization: "Bearer " + pw } });
+  if (r.status === 401) { $("err").textContent = "Mot de passe incorrect."; return; }
+  const d = await r.json(); $("err").textContent = "";
+  try { localStorage.setItem("9pm_stats_pw", pw); } catch (e) {}
+  const f = Object.fromEntries(d.funnel.map(x => [x.name, x.n])), v = f.visit || 0;
+  const pct = (n) => v ? Math.round(n / v * 100) + " %" : "";
+  const order = ["visit", "paywall_view", "checkout_click", "purchase", "players", "pack_start", "hour", "night_end"];
+  $("out").innerHTML = `
+  <div class="kpis">${["visit", "checkout_click", "purchase", "night_end"].map(k => `<div class="k"><span class="mut">${LBL[k]}</span><b>${f[k] || 0}</b></div>`).join("")}
+    <div class="k"><span class="mut">Joueurs par soirée</span><b>${d.players?.avg ?? "-"}</b></div></div>
+  <h2>Entonnoir (personnes uniques)</h2>${table(order.map(k => ({ step: LBL[k], n: f[k] || 0, p: pct(f[k] || 0) })), [["step", "Étape"], ["n", "Personnes"], ["p", "% des visiteurs"]], "n")}
+  <h2>Visiteurs par jour</h2>${table(d.daily, [["day", "Jour"], ["visitors", "Visiteurs"], ["sessions", "Sessions"]], "visitors")}
+  <h2>Paywalls</h2>${table(d.paywalls, [["w", "Paywall", x => W[x] || x], ["views", "Vues"], ["people", "Personnes"]], "views")}
+  <h2>Clics vers le paiement</h2>${table(d.checkouts, [["w", "Depuis", x => W[x] || x], ["plan", "Offre", x => x === "weekly" ? "Semaine" : "Annuel"], ["n", "Clics"]], "n")}
+  <h2>Packs lancés</h2>${table(d.packs, [["pack", "Pack"], ["n", "Parties"]], "n")}
+  <h2>Mode</h2>${table(d.modes, [["mode", "Questions"], ["n", "Parties"]], "n")}
+  <h2>Jusqu'où ils vont (quarts terminés)</h2>${table(d.depth, [["pack", "Pack"], ["quarter", "Quart terminé"], ["n", "Fois"]], "n")}
+  <h2>Abandons (croix « Quitter la partie »)</h2>${table(d.quits, [["at", "Où"], ["n", "Fois"]], "n")}
+  <h2>Provenance</h2>${table(d.refs, [["ref", "Source"], ["n", "Visiteurs"]], "n")}
+  <h2>Pays</h2>${table(d.countries, [["country", "Pays"], ["n", "Visiteurs"]], "n")}
+  <h2>Appareils</h2>${table(d.devices, [["device", "Appareil"], ["n", "Visiteurs"]], "n")}`;
+}
+$("go").onclick = load;
+if ($("pw").value) load();
+</script>
+</body>
+</html>

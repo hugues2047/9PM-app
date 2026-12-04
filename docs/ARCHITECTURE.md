@@ -54,6 +54,36 @@ Pas de TVA calculée (franchise en base supposée). Les liens renvoient sur `htt
 - Secret `STRIPE_KEY` (clé restreinte Stripe, lecture seule : Checkout Sessions, Customers, Subscriptions) configuré dans Cloudflare le 4 décembre 2026 (Workers & Pages > 9pm-app > Settings > Variables and Secrets). Sans ce secret, l'API répondrait `no_key` et le site débloquerait sur simple retour de Stripe.
 - Une session inconnue ou non payée ne débloque rien. Si Stripe ne répond pas, rien n'est débloqué : le joueur peut ensuite « Restaurer mes achats ».
 
+## Mesure d'audience
+
+Deux couches, sans service tiers payant :
+
+1. **Cloudflare Web Analytics** : visites, pages, provenance, pays, appareils. Sans cookie. Dans Cloudflare : Analytics & Logs > Web Analytics.
+2. **Mesure maison** : le site envoie des événements anonymes à `POST /api/e` ; le Worker les écrit dans la base D1 `9pm-analytics` (id `7f0cf721-cbb8-4281-a09b-aaa9a80faf32`, table `events`). Tableau de bord : **https://9pm-app.com/stats** (mot de passe donné à Hugues, seule son empreinte SHA-256 est dans `wrangler.jsonc`, variable `STATS_PW_SHA256`).
+
+Identifiants : `vid` (aléatoire, gardé dans le navigateur), `sid` (par onglet). Pays (Cloudflare) et type d'appareil ajoutés côté serveur. Aucune donnée personnelle.
+
+| Événement | Quand | Propriétés |
+|---|---|---|
+| `visit` | chargement du site | `path` ; provenance (`utm_source`, `ref` ou référent) |
+| `paywall_view` / `paywall_close` | paywall affiché / fermé | `w` : `p1`, `p2`, `pack`, `end` |
+| `checkout_click` | clic vers Stripe | `w`, `plan` (`annual`, `weekly`) |
+| `purchase` | paiement vérifié au retour de Stripe | |
+| `restore` | « Restaurer mes achats » | `ok` |
+| `home`, `settings`, `fullscreen` | écrans / plein écran | |
+| `players` | joueurs validés | `n` |
+| `pack_start` | pack lancé | `pack`, `mode` |
+| `question` | question affichée | `kind` (`q`, `trap`, `special`), `pack`, `q` (quart) |
+| `quarter` | quart terminé | `pack`, `q` (1 à 4), `mode` |
+| `hour` | fin d'une heure | `pack`, `next` |
+| `pack_change` | « Changer de pack » ou « Plutôt Hardcore » | `from`, `to` |
+| `quit` | « Quitter la partie » | `pack`, `q` |
+| `night_end` | arrivée à 2 AM | `pack` |
+
+Requêtes libres possibles directement sur D1 (console Cloudflare ou outil D1).
+
+Astuce : mettre `?utm_source=tiktok` (ou `instagram`, `bio`…) dans les liens partagés pour voir d'où viennent les gens.
+
 ## Divers
 
 - Plein écran : demandé au premier toucher (Chrome, Android). Sur iPhone : « Ajouter à l'écran d'accueil » (manifest `display: fullscreen`).

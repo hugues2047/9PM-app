@@ -9,7 +9,14 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "9pm-analytics", "database_id": "7f0cf721-cbb8-4281-a09b-aaa9a80faf32" }
+  ],
+  "vars": {
+    // SHA-256 du mot de passe de la page /stats (le mot de passe n'est pas dans le repo)
+    "STATS_PW_SHA256": "24141b7716cbedec22f221dd271234ec80fd586b15458df836a1788e0a7959ca"
+  }
   // Secret à ajouter dans Cloudflare (Settings > Variables and Secrets) : STRIPE_KEY
   // = clé restreinte Stripe en lecture seule (Checkout Sessions, Customers, Subscriptions).
 }

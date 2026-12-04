@@ -40,6 +40,20 @@ const S = {
 };
 
 const unlocked = () => !PAY.annual || store.get("unlocked", false);
+/* ---------- mesure d'audience maison (anonyme, envoyée à /api/e) ---------- */
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+const VID = store.get("vid", null) || (() => { const v = uid(); store.set("vid", v); return v; })();
+let SID; try { SID = sessionStorage.getItem("9pm_sid") || uid(); sessionStorage.setItem("9pm_sid", SID); } catch (e) { SID = uid(); }
+function T(n, p) {
+  try {
+    const body = JSON.stringify({ n, p, v: VID, s: SID, r: n === "visit" ? REF : undefined });
+    if (!(navigator.sendBeacon && navigator.sendBeacon("/api/e", new Blob([body], { type: "application/json" }))))
+      fetch("/api/e", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } });
+  } catch (e) {}
+}
+const REF = (() => { const p = new URLSearchParams(location.search); const u = p.get("utm_source") || p.get("ref"); if (u) return u; try { const h = new URL(document.referrer).hostname; return h && h !== location.hostname ? h.replace(/^www\./, "") : ""; } catch (e) { return ""; } })();
+T("visit", { path: location.pathname });
+
 const PORTAL = "https://billing.stripe.com/p/login/eVq6oG31o53J21uaTU2sM01"; // portail client Stripe (connexion par e-mail)
 const CONTACT = "hugues2047@gmail.com";
 
@@ -51,7 +65,7 @@ async function checkReturn() {
   try {
     const r = await fetch("/api/verify?session_id=" + encodeURIComponent(sid || ""));
     const d = await r.json();
-    if (d.ok === true) { store.set("unlocked", true); if (d.customer) store.set("customer", d.customer); }
+    if (d.ok === true) { store.set("unlocked", true); if (d.customer) store.set("customer", d.customer); T("purchase", {}); }
     else if (d.reason === "no_key" && paid) store.set("unlocked", true); // seulement si la clé Stripe n'est pas configurée
   } catch (e) { /* réseau : l'utilisateur pourra « Restaurer mes achats » */ }
 }
@@ -65,6 +79,7 @@ async function restore(done) {
     try {
       const r = await fetch("/api/restore", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: $modal.querySelector("#em").value }) });
       const d = await r.json();
+      T("restore", { ok: !!d.ok });
       if (d.ok) { store.set("unlocked", true); if (d.customer) store.set("customer", d.customer); $modal.classList.add("hidden"); done(); }
       else ms.textContent = d.ok === null ? "Indisponible pour le moment, réessaie plus tard." : "Aucun abonnement actif avec cet e-mail.";
     } catch (e) { ms.textContent = "Indisponible pour le moment, réessaie plus tard."; }
@@ -72,13 +87,13 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=6").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=7").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
   const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen;
   if (req && !document.fullscreenElement && !window.matchMedia("(display-mode: standalone)").matches) {
-    try { const p = req.call(d, { navigationUI: "hide" }); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    try { const p = req.call(d, { navigationUI: "hide" }); if (p && p.then) p.then(() => T("fullscreen", {}), () => {}); } catch (e) {}
   }
 }
 document.addEventListener("pointerup", goFullscreen, { once: true });
@@ -134,11 +149,12 @@ function confirmQuit() {
   $modal.innerHTML = `<div class="alert"><div class="b"><h4>Quitter la partie ?</h4><p>Êtes-vous sûr de vouloir quitter la partie ? La soirée en cours sera perdue.</p></div><div class="r"><button id="mc">Annuler</button><button class="d" id="mq">Quitter</button></div></div>`;
   $modal.classList.remove("hidden");
   $modal.querySelector("#mc").onclick = () => $modal.classList.add("hidden");
-  $modal.querySelector("#mq").onclick = () => { $modal.classList.add("hidden"); home(); };
+  $modal.querySelector("#mq").onclick = () => { $modal.classList.add("hidden"); T("quit", { pack: S.pack && S.pack.id, q: S.quarter }); home(); };
 }
 
 /* ---------- accueil ---------- */
 function home() {
+  T("home", {});
   const rows = [["9:00", "PM", "Pregame", "#6d8bff", "#1A44C8"], ["10:00", "PM", "Ça chauffe", "#ff8a5c", "#C9440E"], ["12:00", "AM", "Spicy", "#ff5c78", "#B3092B"], ["1:00", "AM", "Hardcore", "#b48cff", "#5214A8"], ["9:00", "PM", "Pregame", "#6d8bff", "#1A44C8"]];
   const el = h(`<div class="scr home">
     <div class="glow"></div><div class="sp"></div>
@@ -174,7 +190,7 @@ function players() {
     ok.style.opacity = n < 2 ? .4 : 1;
   };
   el.querySelector("#f").onsubmit = (e) => { e.preventDefault(); const v = el.querySelector("#nm").value.trim(); if (v) { S.players.push(v); store.set("players", S.players); el.querySelector("#nm").value = ""; render(); } el.querySelector("#nm").focus(); };
-  el.querySelector("#ok").onclick = () => { if (S.players.length >= 2) packs(); };
+  el.querySelector("#ok").onclick = () => { if (S.players.length >= 2) { T("players", { n: S.players.length }); packs(); } };
   el.querySelector("#bk").onclick = home;
   render();
 }
@@ -238,8 +254,8 @@ function scrollPay({ bg, top, footer, onClose }) {
 }
 
 /* ---------- paywall 1 (ouverture, ou pack payant touché) ---------- */
-function paywall1(onClose) {
-  let plan = "annual";
+function paywall1(onClose, w) {
+  let plan = "annual"; T("paywall_view", { w });
   const el = h(`<div class="scr pw" style="background:radial-gradient(110% 60% at 50% 0%, rgba(82,20,168,.45), transparent 70%), var(--bg)">
     <button class="x" id="cl">×</button>
     <div class="t1" style="margin-top:34px;padding-right:30px;font-size:31px">D'inconnus à meilleurs potes, en une soirée.</div>
@@ -254,15 +270,16 @@ function paywall1(onClose) {
     ${legal}
   </div>`);
   el.querySelectorAll(".plan").forEach(p => p.onclick = () => { plan = p.dataset.p; el.querySelectorAll(".plan").forEach(x => x.classList.toggle("on", x === p)); });
-  el.querySelector("#pay").onclick = () => { if (PAY[plan]) location.href = PAY[plan]; };
-  el.querySelector("#cl").onclick = onClose;
+  el.querySelector("#pay").onclick = () => { T("checkout_click", { w, plan }); if (PAY[plan]) location.href = PAY[plan]; };
+  el.querySelector("#cl").onclick = () => { T("paywall_close", { w }); onClose(); };
   el.querySelector(".rs").onclick = (e) => { e.preventDefault(); restore(home); };
 }
-function openPaywall() { paywall1(paywall2); }
-function paywall(target) { paywall1(packs); }
+function openPaywall() { paywall1(paywall2, "p1"); }
+function paywall(target) { paywall1(packs, "pack"); }
 
 /* ---------- paywall 2 : relance ---------- */
 function paywall2() {
+  T("paywall_view", { w: "p2" });
   const el = scrollPay({
     bg: "radial-gradient(90% 45% at 50% 18%, rgba(242,193,78,.16), transparent 70%), radial-gradient(110% 60% at 50% 100%, rgba(82,20,168,.35), transparent 70%), var(--bg)",
     top: `<div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;margin-top:10px;color:#ffe08a;text-shadow:#e6aa00 0 0 10px,#e6aa00 0 0 28px">On t'offre la soirée.</div>
@@ -270,14 +287,15 @@ function paywall2() {
     footer: `<button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8;padding:13px">Lancer la soirée<small>3 jours offerts, puis 34,97 € par an</small></button>
       <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
       <div style="text-align:center;margin-top:6px"><a id="wk" href="#" style="font-size:12px;color:#6e6b87">ou 6,70 € la semaine, sans engagement</a></div>`,
-    onClose: home
+    onClose: () => { T("paywall_close", { w: "p2" }); home(); }
   });
-  el.querySelector("#pay").onclick = () => { location.href = PAY.annual; };
-  el.querySelector("#wk").onclick = (e) => { e.preventDefault(); location.href = PAY.weekly; };
+  el.querySelector("#pay").onclick = () => { T("checkout_click", { w: "p2", plan: "annual" }); location.href = PAY.annual; };
+  el.querySelector("#wk").onclick = (e) => { e.preventDefault(); T("checkout_click", { w: "p2", plan: "weekly" }); location.href = PAY.weekly; };
 }
 
 /* ---------- réglages ---------- */
 function settings() {
+  T("settings", {});
   const row = (id, t) => `<div id="${id}" style="display:flex;justify-content:space-between;align-items:center;padding:16px 4px;border-bottom:1px solid #23213a;font-size:15px;cursor:pointer">${t}<div style="width:8px;height:8px;border-right:2px solid #6e6b87;border-bottom:2px solid #6e6b87;transform:rotate(-45deg)"></div></div>`;
   const el = h(`<div class="scr"><button class="x" id="cl">×</button><div class="t1" style="margin-top:8px">Réglages</div>
     <div style="margin-top:24px">${row("r1", "Restaurer mes achats")}${row("r2", "Gérer mon abonnement")}${row("r3", "Conditions d'utilisation")}${row("r4", "Politique de confidentialité")}${row("r5", "Nous contacter")}</div>
@@ -292,6 +310,7 @@ function settings() {
 
 /* ---------- paywall de fin (option C) ---------- */
 function endPaywall(next) {
+  T("paywall_view", { w: "end" });
   const el = scrollPay({
     bg: "radial-gradient(100% 50% at 50% 10%, rgba(201,68,14,.4), transparent 72%), var(--bg)",
     top: `<div style="text-align:center"><div class="logo" style="font-size:44px;color:${next.neon};text-shadow:0 0 12px ${next.col},0 0 30px ${next.col}">${next.hour}:00<small>${next.ampm}</small></div>
@@ -300,14 +319,14 @@ function endPaywall(next) {
     footer: `<button class="btn" id="pay" style="background:${next.col};box-shadow:0 0 28px -6px ${next.col};padding:13px">On enchaîne<small>3 jours offerts, puis 34,97 € par an</small></button>
       <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
       <div style="text-align:center;margin-top:6px"><button class="link" id="te" style="font-size:12px;color:#6e6b87">Terminer la soirée</button></div>`,
-    onClose: home
+    onClose: () => { T("paywall_close", { w: "end" }); home(); }
   });
-  el.querySelector("#pay").onclick = () => { location.href = PAY.annual; };
-  el.querySelector("#te").onclick = home;
+  el.querySelector("#pay").onclick = () => { T("checkout_click", { w: "end", plan: "annual" }); location.href = PAY.annual; };
+  el.querySelector("#te").onclick = () => { T("paywall_close", { w: "end" }); home(); };
 }
 
 /* ---------- partie ---------- */
-function start(pack) { S.pack = pack; S.quarter = 0; S.used = new Set(); newQuarter(); dial(); }
+function start(pack) { T("pack_start", { pack: pack.id, mode: S.mode }); S.pack = pack; S.quarter = 0; S.used = new Set(); newQuarter(); dial(); }
 function newQuarter() {
   const n = S.mode === 60 ? 12 : 6;
   const traps = S.mode === 60 ? (Math.random() < 0.5 ? 1 : 2) : 1;
@@ -359,8 +378,8 @@ function dial(opts = {}) {
     requestAnimationFrame(() => requestAnimationFrame(() => { const cb = el.querySelector("#cb"); if (cb) cb.style.width = "0%"; }));
     const hide = () => { const cd = el.querySelector("#cd"); if (cd) { cd.style.transition = "opacity .5s"; cd.style.opacity = 0; setTimeout(() => cd.remove(), 500); } };
     const t = setTimeout(hide, 5200);
-    el.querySelector("#chg").onclick = (e) => { e.stopPropagation(); clearTimeout(t); packs(); };
-    if (opts.fork) el.querySelector("#hc").onclick = (e) => { e.stopPropagation(); clearTimeout(t); S.pack = PACKS[3]; S.quarter = 0; newQuarter(); dial(); };
+    el.querySelector("#chg").onclick = (e) => { e.stopPropagation(); clearTimeout(t); T("pack_change", { from: pk.id, to: "menu" }); packs(); };
+    if (opts.fork) el.querySelector("#hc").onclick = (e) => { e.stopPropagation(); clearTimeout(t); T("pack_change", { from: pk.id, to: "hardcore" }); S.pack = PACKS[3]; S.quarter = 0; newQuarter(); dial(); };
     el.dataset.hide = "1"; el._hide = () => { clearTimeout(t); hide(); };
   }
   if (!S.hintSeen) setTimeout(() => { const hn = el.querySelector("#hint"); if (hn && !busy) hn.style.opacity = 1; }, 3000);
@@ -414,6 +433,7 @@ async function trapReveal(el, target) {
 
 function question(kind) {
   const pk = S.pack, i = S.turn % S.players.length, c = pColor(i), q = drawQuestion(kind);
+  T("question", { kind, pack: pk.id, q: S.quarter });
   const special = kind === "special", trap = kind === "trap";
   const line = trap ? TRAP.line : special ? shade(pk.col, .45) : qCol(pk, S.quarter);
   const card = `<div class="qcard" style="border:1px solid ${line};box-shadow:${trap ? "rgb(140,70,255)" : line} 0 0 44px -16px;${trap ? `background:${TRAP.fill}` : ""}">
@@ -433,6 +453,7 @@ function question(kind) {
 }
 
 function nextQuarter() {
+  T("quarter", { pack: S.pack.id, q: S.quarter + 1, mode: S.mode });
   if (S.quarter < 3) { const from = timeOf(S.pack, S.quarter); S.quarter++; newQuarter(); dial({ fromProg: S.quarter - 1, fromTime: from }); return; }
   endOfHour();
 }
@@ -440,6 +461,7 @@ function nextQuarter() {
 async function endOfHour() {
   const cur = S.pack, order = { pregame: "chauffe", chauffe: "spicy", spicy: null, hardcore: null };
   const nextId = order[cur.id], next = nextId ? PACKS.find(p => p.id === nextId) : null;
+  T("hour", { pack: cur.id, next: nextId || "end" });
   const to = next ? { t: `${next.hour}:00`, a: next.ampm, n: next.id === "spicy" ? "Minuit" : next.name, c: next.neon, g: next.col } : { t: "2:00", a: "AM", n: "En boîte", c: "#ffe08a", g: "#E6AA00" };
   const from = { t: `${cur.hour}:45`, a: cur.ampm, n: cur.name, c: cur.neon, g: cur.col };
   const line = (x) => `<div class="logo" style="height:64px;line-height:64px;color:${x.c};text-shadow:0 0 12px ${x.g},0 0 30px ${x.g}">${x.t}<small>${x.a}</small></div>`;
@@ -465,6 +487,7 @@ async function endOfHour() {
 }
 
 function finale(el, to) {
+  T("night_end", { pack: S.pack.id });
   const b = document.createElement("div");
   b.style.cssText = "position:absolute;left:22px;right:22px;bottom:max(40px,env(safe-area-inset-bottom));z-index:4;animation:fadeIn .6s ease";
   b.innerHTML = `<button class="btn" id="rj" style="background:#B88A00;box-shadow:0 0 28px -6px #E6AA00">Rejouer</button><div style="text-align:center;margin-top:14px"><button class="link" id="te">Terminer la soirée</button></div>`;
