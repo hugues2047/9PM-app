@@ -87,7 +87,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=16").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=17").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -332,7 +332,7 @@ function paywall2() {
     bg: "radial-gradient(90% 45% at 50% 18%, rgba(242,193,78,.16), transparent 70%), radial-gradient(110% 60% at 50% 100%, rgba(82,20,168,.35), transparent 70%), var(--bg)",
     top: `<div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;margin-top:10px;color:#ffe08a;text-shadow:#e6aa00 0 0 10px,#e6aa00 0 0 28px">On t'offre la soirée.</div>
       <div style="text-align:center;font-size:14px;margin-top:10px;color:#d1cfdd">Ce soir, c'est toi qui choisis où va la soirée.</div>` + nightFrise(),
-    footer: `<button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8;padding:13px">Lancer la soirée<small>3 jours offerts, puis 17,49 € pour 6 mois</small></button>
+    footer: `<button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8;padding:13px">Lancer la soirée<small>3 jours offerts, puis 17,49 € / 6 mois</small></button>
       <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
       <div style="text-align:center;margin-top:6px"><a id="wk" href="#" style="font-size:12px;color:#6e6b87">ou 4,69 € la semaine, sans engagement</a></div>`,
     onClose: () => { T("paywall_close", { w: "p2" }); home(); }
@@ -364,7 +364,7 @@ function endPaywall(next) {
     top: `<div style="text-align:center"><div class="logo" style="font-size:44px;color:${next.neon};text-shadow:0 0 12px ${next.col},0 0 30px ${next.col}">${next.hour}:00<small>${next.ampm}</small></div>
       <div style="font-family:'Dela Gothic One';font-size:22px;color:${next.neon};text-shadow:0 0 10px ${next.col}">${next.name}</div></div>
       <div style="margin-top:22px">${nightMap("here")}</div>`,
-    footer: `<button class="btn" id="pay" style="background:${next.col};box-shadow:0 0 28px -6px ${next.col};padding:13px">On enchaîne<small>3 jours offerts, puis 17,49 € pour 6 mois</small></button>
+    footer: `<button class="btn" id="pay" style="background:${next.col};box-shadow:0 0 28px -6px ${next.col};padding:13px">On enchaîne<small>3 jours offerts, puis 17,49 € / 6 mois</small></button>
       <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
       <div style="text-align:center;margin-top:6px"><button class="link" id="te" style="font-size:12px;color:#6e6b87">Terminer la soirée</button></div>`,
     onClose: () => { T("paywall_close", { w: "end" }); home(); }
