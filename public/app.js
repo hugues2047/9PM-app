@@ -87,7 +87,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=12").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=13").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -168,8 +168,9 @@ function drawQuestion(kind) {
     const lvl = top, traps = stock.filter(x => x.t.includes("Piège") && !S.used.has(x.q));
     return traps.length ? pick(traps, lvl) : pick(stock, lvl);
   }
-  const lvl = nextLevel();                        // Spicy : que les questions taguées Spicy ; les autres packs : tout le stock
-  return pick(pk.id === "spicy" ? stock.filter(x => x.t.includes("Spicy")) : stock, lvl);
+  const lvl = nextLevel();                        // Spicy : 70 % de questions taguées Spicy, 30 % du reste ; les autres packs : tout le stock
+  if (pk.id === "spicy") return pick(stock.filter(x => x.t.includes("Spicy") === (Math.random() < .7)), lvl);
+  return pick(stock, lvl);
 }
 const DOUBLE = (pk, trap) => pk.id === "hardcore" || trap;
 function punish(q, x2) {                          // Hardcore et Piège : gorgées doublées
