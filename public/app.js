@@ -87,7 +87,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=7").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=8").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -115,33 +115,78 @@ const player = () => S.players[S.turn % S.players.length];
 const pColor = (i) => PLAYER_COLORS[i % 4];
 const neonName = (name, i, size) => { const c = pColor(i); return `<div class="neon" style="font-size:${size || 34}px;color:${c.t};text-shadow:${c.g} 0 0 6px,${c.g} 0 0 18px,${c.g} 0 0 42px">${esc(name)}</div>`; };
 
-/* ---------- questions ---------- */
-function pool(pack) {
-  const untyped = (x) => !x.t.some(t => ["Spicy", "Hardcore", "Spéciale"].includes(t));
-  if (pack.id === "pregame") return Q.filter(x => untyped(x) && x.i <= 2);
-  if (pack.id === "chauffe") return Q.filter(x => untyped(x) && x.i >= 2);
-  if (pack.id === "spicy") return Q.filter(x => x.t.includes("Spicy"));
-  return Q.filter(x => x.t.includes("Hardcore") || (x.t.includes("Spicy") && x.i === 4));
+/* ---------- questions ----------
+   Une seule échelle d'intensité 1 à 4. Chaque pack donne, par quart, un dosage de niveaux
+   (combien de cartes de niveau 1, 2, 3, 4 sur les 11 cases normales en mode 60).
+   Tags : Spicy (crée le mode Spicy), Piège (dure en solo, tirée en priorité sur la case piège),
+   Spéciale (moment collectif, case de fin de quart). Hardcore = règle : gorgées doublées. */
+const DOSE = {
+  pregame: [[5, 4, 2, 0], [3, 4, 3, 1], [5, 2, 3, 1], [3, 3, 3, 2]],
+  chauffe: [[1, 5, 4, 1], [1, 3, 5, 2], [2, 3, 4, 2], [0, 3, 4, 4]],
+  spicy: [[5, 4, 2, 0], [3, 4, 3, 1], [5, 2, 3, 1], [3, 3, 3, 2]],
+  hardcore: [[0, 0, 7, 4], [0, 0, 7, 4], [0, 0, 7, 4], [0, 0, 5, 6]]
+};
+const SPICY_SHARE = { pregame: .25, chauffe: .3, spicy: .7, hardcore: .5 };
+const RE_EX = /\bex\b/i;
+const RE_RULE = /jusqu'à (ton|son|la fin|leur)|pendant \d+ tours|valable|tu as un joker|choisis ton allié/i;
+const isSpecial = (x) => x.t.includes("Spéciale");
+
+function quarterBag(pack, q) {                    // niveaux à tirer pendant ce quart
+  const bag = DOSE[pack.id][q].flatMap((k, l) => Array(k).fill(l + 1)).sort(() => Math.random() - .5);
+  const n = (S.mode === 60 ? 12 : 6) - 1;         // la dernière case est la Spéciale
+  return bag.slice(0, n);
 }
-function targetLevel(pack, q) { return pack.id === "pregame" ? [1, 1, 2, 2][q] : pack.id === "chauffe" ? [2, 3, 3, 4][q] : q + 1; }
+function nextLevel() {
+  const b = S.bag; if (!b || !b.length) return DOSE[S.pack.id][S.quarter].findIndex(k => k) + 1 || 2;
+  let i = 0;                                      // après une carte lourde, on respire si on peut
+  if (S.lastLvl >= 3) { const j = b.findIndex(l => l <= 2); if (j >= 0 && Math.random() < .75) i = j; }
+  return b.splice(i, 1)[0];
+}
+function recent() { return Store.get("recent", {}); }
+function remember(q) {                            // dernière partie où chaque question est tombée (sur ce téléphone)
+  const r = recent(); r[q] = S.gameNo;
+  const keys = Object.keys(r); if (keys.length > 600) keys.sort((x, y) => r[x] - r[y]).slice(0, 100).forEach(k => delete r[k]);
+  Store.set("recent", r);
+}
+const prefer = (arr, ok) => { const f = arr.filter(ok); return f.length ? f : arr; };
+
 function pick(list, lvl) {
-  const free = list.filter(x => !S.used.has(x.q));
-  const src = free.length ? free : list;
+  let src = list.filter(x => !S.used.has(x.q)); if (!src.length) src = list.slice();
+  // 1. le bon niveau d'abord
   let best = Infinity, cands = [];
   for (const x of src) { const d = Math.abs(x.i - lvl); if (d < best) { best = d; cands = [x]; } else if (d === best) cands.push(x); }
-  const x = rnd(cands); S.used.add(x.q); return x.q;
+  // 2. puis les préférences souples, dans l'ordre
+  if (S.exCount >= 2) cands = prefer(cands, x => !RE_EX.test(x.q));                  // 2 questions sur les ex max
+  if (S.ruleQuarter === S.quarter) cands = prefer(cands, x => !RE_RULE.test(x.q));     // une règle qui dure à la fois
+  const r = recent(), age = (x) => r[x.q] || 0, oldest = Math.min(...cands.map(age));
+  cands = cands.filter(x => age(x) === oldest);                                       // jamais vue, sinon vue il y a le plus longtemps
+  const x = rnd(cands);
+  S.used.add(x.q); remember(x.q); S.lastLvl = x.i;
+  if (RE_EX.test(x.q)) S.exCount = (S.exCount || 0) + 1;
+  if (RE_RULE.test(x.q)) S.ruleQuarter = S.quarter;
+  return x.q;
 }
 function drawQuestion(kind) {
-  const pk = S.pack, lvl = targetLevel(pk, S.quarter), P = pool(pk);
-  if (kind === "trap") {
-    const traps = P.filter(x => x.t.includes("Piège"));
-    return pick(traps.length >= 2 ? traps : P, Math.min(4, lvl + 1));
-  }
+  const pk = S.pack, stock = Q.filter(x => !isSpecial(x));
   if (kind === "special") {
-    const sp = Q.filter(x => x.t.includes("Spéciale") && !x.q.includes(" : "));
-    return S.quarter === 3 || Math.random() < 0.5 ? pick(sp, S.quarter + 1) : pick(P, 4);
+    const sp = Q.filter(x => isSpecial(x) && !x.q.includes(" : "));
+    return pick(sp, Math.min(4, S.quarter + 1 + (pk.id === "hardcore" ? 2 : pk.id === "chauffe" ? 1 : 0)));
   }
-  return pick(P, lvl);
+  const top = 4 - [...DOSE[pk.id][S.quarter]].reverse().findIndex(k => k);              // niveau max du quart
+  if (kind === "trap") {
+    const lvl = top, traps = stock.filter(x => x.t.includes("Piège") && !S.used.has(x.q));
+    return traps.length ? pick(traps, lvl) : pick(stock, lvl);
+  }
+  const lvl = nextLevel();
+  let spicy = Math.random() < SPICY_SHARE[pk.id];
+  if (spicy && S.quarter === 0 && lvl >= 3 && pk.id !== "spicy" && pk.id !== "hardcore") spicy = false; // pas de Spicy fort à 21h
+  const list = stock.filter(x => x.t.includes("Spicy") === spicy);
+  return pick(list, lvl);
+}
+const DOUBLE = (pk, trap) => pk.id === "hardcore" || trap;
+function punish(q, x2) {                          // Hardcore et Piège : gorgées doublées
+  if (!x2) return q;
+  return q.replace(/(\d+) gorgées?/gi, (m, n) => `${n * 2} gorgées`).replace(/(finis?|fini) ton verre(?! \+)/gi, "$1 ton verre + 2 gorgées");
 }
 
 /* ---------- alerte iOS ---------- */
@@ -326,12 +371,17 @@ function endPaywall(next) {
 }
 
 /* ---------- partie ---------- */
-function start(pack) { T("pack_start", { pack: pack.id, mode: S.mode }); S.pack = pack; S.quarter = 0; S.used = new Set(); newQuarter(); dial(); }
+function start(pack) {
+  T("pack_start", { pack: pack.id, mode: S.mode });
+  S.gameNo = Store.get("games", 0) + 1; Store.set("games", S.gameNo);
+  S.pack = pack; S.quarter = 0; S.used = new Set(); S.exCount = 0; S.ruleQuarter = -1; S.lastLvl = 0; newQuarter(); dial();
+}
 function newQuarter() {
   const n = S.mode === 60 ? 12 : 6;
   const traps = S.mode === 60 ? (Math.random() < 0.5 ? 1 : 2) : 1;
   S.cells = Array.from({ length: n }, () => ({ played: false, kind: "q" }));
   S.cells[n - 1].kind = "special";
+  S.bag = quarterBag(S.pack, S.quarter);
   const idx = [...Array(n - 1).keys()].sort(() => Math.random() - 0.5).slice(0, traps);
   idx.forEach(i => S.cells[i].kind = "trap");
 }
@@ -432,7 +482,7 @@ async function trapReveal(el, target) {
 }
 
 function question(kind) {
-  const pk = S.pack, i = S.turn % S.players.length, c = pColor(i), q = drawQuestion(kind);
+  const pk = S.pack, i = S.turn % S.players.length, c = pColor(i), q = punish(drawQuestion(kind), DOUBLE(S.pack, kind === "trap"));
   T("question", { kind, pack: pk.id, q: S.quarter });
   const special = kind === "special", trap = kind === "trap";
   const line = trap ? TRAP.line : special ? shade(pk.col, .45) : qCol(pk, S.quarter);

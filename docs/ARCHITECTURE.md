@@ -23,14 +23,19 @@ Dernière mise à jour : 3 décembre 2026.
 
 `public/questions.json` : 393 questions `{q, i, t}` (texte, intensité 1 à 4, types `Spicy`, `Hardcore`, `Spéciale`, `Piège`). Source : doc « 100questions : le contenu ».
 
-Règles de tirage (`app.js`, fonctions `pool`, `targetLevel`, `drawQuestion`) :
-- Pregame : questions sans type, intensité 1 et 2 (quarts : 1, 1, 2, 2).
-- Ça chauffe : sans type, intensité 2 à 4 (quarts : 2, 3, 3, 4).
-- Spicy : type Spicy (quarts : 1, 2, 3, 4).
-- Hardcore : type Hardcore + Spicy d'intensité 4.
-- Piège : questions marquées Piège du pack, un niveau au-dessus.
-- Case spéciale : questions Spéciale (hors thèmes « Noël : », etc.) ou intensité 4 du pack.
-- Une question tirée ne revient pas de la soirée.
+Règles de tirage (`app.js`, constantes `DOSE`, `SPICY_SHARE`, fonctions `quarterBag`, `nextLevel`, `pick`, `drawQuestion`, `punish`) :
+- Un seul stock commun (toutes les questions sauf les Spéciales). Le tag `Hardcore` n'est plus utilisé pour le tirage.
+- Dosage par quart : pour chaque pack et chaque quart, nombre de cartes de niveau 1·2·3·4 sur les 11 cases normales (mode 60 ; en mode 30 on tire 5 cartes dans le même sac).
+  - Pregame et Spicy : 5·4·2·0, 3·4·3·1, 5·2·3·1, 3·3·3·2 (le quart 3 respire, le quart 4 relance).
+  - Ça chauffe : 1·5·4·1, 1·3·5·2, 2·3·4·2, 0·3·4·4 (on démarre dedans).
+  - Hardcore : 0·0·7·4 sur les trois premiers quarts, 0·0·5·6 au dernier.
+- Part de questions Spicy : Pregame 25 % (benchmark de la liste d'origine), Ça chauffe 30 %, Spicy 70 %, Hardcore 50 %. Pas de Spicy de niveau 3-4 dans le premier quart du Pregame et de Ça chauffe.
+- Respiration : après une carte de niveau 3 ou 4, la suivante est de niveau 1 ou 2 dans 75 % des cas (si le sac en contient encore).
+- Piège : question taguée Piège au niveau max du quart ; gorgées doublées.
+- Hardcore : gorgées doublées sur toutes les cartes ; « finis ton verre » devient « finis ton verre + 2 gorgées ».
+- Case spéciale : questions Spéciale (hors thèmes « Noël : », etc.), niveau selon le quart et le pack.
+- Limites : 2 questions sur les ex maximum par partie ; une seule règle qui dure par quart.
+- Pas de répétition : une question ne revient pas dans la soirée. Entre les parties, le téléphone retient quand chaque question est tombée (`9pm_recent`) et tire en priorité les jamais vues, sinon les plus anciennes.
 
 ## Stripe
 
