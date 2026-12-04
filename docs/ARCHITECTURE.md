@@ -12,11 +12,11 @@ Dernière mise à jour : 3 décembre 2026.
 
 ## Parcours (suit le doc « 9PM : écrans de l'app »)
 
-1. Paywall 1 à l'ouverture (si pas abonné) → croix → Paywall 2 (« On t'offre la soirée », scrollable en boucle vers l'essai) → croix → Accueil avec Pregame gratuit.
-2. Accueil (heure qui défile) → Joueurs → Choix du pack (30 / 60 questions).
-3. Cadran : tap → comète (1 à 3 tours), tirage uniquement parmi les cases non jouées. Pièges et case spéciale (dernière case du quart).
+1. Paywall 1 à l'ouverture (si pas abonné) → croix → Paywall 2 (« On t'offre la soirée », scrollable en boucle vers l'essai) → croix ou lien « Jouer au Pregame gratuitement » → Accueil avec Pregame gratuit. Pack payant touché : Paywall 1, puis Paywall 2 si celui-ci a été vu moins de 2 fois sur l'appareil (compteur `p2n`), sinon retour au choix du pack.
+2. Accueil (l'heure défile par quarts d'heure de 9:00 PM à 1:45 AM ; seules les minutes, l'heure ou AM/PM qui changent roulent) → Joueurs → Choix du pack (30 / 60 questions, 30 par défaut).
+3. Cadran (croix pour quitter en haut à droite) : tap → comète de 0,8 s (1 à 1,5 tour) + 0,2 s sur la case tirée, tirage uniquement parmi les cases non jouées. Pièges et case spéciale (dernière case du quart).
 4. Fin d'heure : le cadran s'efface, l'heure roule en grand, nouveau cadran + compte à rebours 5 s (« Changer de pack », à minuit « Plutôt Hardcore »).
-5. Non abonné à la fin du Pregame : paywall de fin option C (heure en titre, carte « Tu es ici », scroll vers l'essai).
+5. Non abonné à la fin du Pregame : le cadran de Ça chauffe s'affiche verrouillé et une feuille de paywall monte par-dessus (option A retenue) : « On enchaîne » (essai) ou « Terminer la soirée ».
 6. 2 AM : fin de soirée (Rejouer / Terminer).
 
 ## Questions
@@ -83,6 +83,7 @@ Identifiants : `vid` (aléatoire, gardé dans le navigateur), `sid` (par onglet)
 | `restore` | « Restaurer mes achats » | `ok` |
 | `home`, `settings`, `fullscreen` | écrans / plein écran | |
 | `players` | joueurs validés | `n` |
+| `paywall_free` | lien « Jouer au Pregame gratuitement » (paywall 2) | `w` |
 | `pack_start` | pack lancé | `pack`, `mode` |
 | `question` | question affichée | `kind` (`q`, `trap`, `special`), `pack`, `q` (quart) |
 | `quarter` | quart terminé | `pack`, `q` (1 à 4), `mode` |

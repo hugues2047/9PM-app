@@ -30,7 +30,7 @@ const store = {
 let Q = [];
 const S = {
   players: store.get("players", []),
-  mode: 60,
+  mode: 30,
   pack: null,
   used: new Set(),
   turn: 0,
@@ -189,13 +189,13 @@ function confirmQuit() {
 /* ---------- accueil ---------- */
 function home() {
   T("home", {});
-  const rows = [["9:00", "PM", "Pregame", "#6d8bff", "#1A44C8"], ["10:00", "PM", "Ça chauffe", "#ff8a5c", "#C9440E"], ["12:00", "AM", "Spicy", "#ff5c78", "#B3092B"], ["1:00", "AM", "Hardcore", "#b48cff", "#5214A8"], ["9:00", "PM", "Pregame", "#6d8bff", "#1A44C8"]];
+  const col = (a) => `<div>${a.map(v => `<div>${v}</div>`).join("")}</div>`;
   const el = h(`<div class="scr home">
     <div class="glow"></div><div class="sp"></div>
     <div style="text-align:center;position:relative">
       <div class="halo"></div>
-      <div class="clip" style="height:62px;position:relative"><div class="roll" style="font-size:54px">${rows.map(r => `<div class="logo" style="height:62px;line-height:62px;color:${r[3]};text-shadow:0 0 12px ${r[4]},0 0 30px ${r[4]}">${r[0]}<small>${r[1]}</small></div>`).join("")}</div></div>
-      <div class="clip" style="height:18px;margin-top:6px;position:relative"><div class="roll" style="font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase">${rows.map(r => `<div style="height:18px;line-height:18px;color:${r[3]}">${r[2]}</div>`).join("")}</div></div>
+      <div class="logo hm-t" style="position:relative"><div class="hm-w hm-h">${col(["9", "10", "11", "12", "1", "9"])}</div><div style="height:60px;line-height:60px">:</div><div class="hm-w hm-m">${col(["00", "15", "30", "45", "00", "15", "30", "45", "00", "15", "30", "45", "00", "15", "30", "45", "00", "15", "30", "45", "00"])}</div><div class="hm-w hm-a">${col(["PM", "AM", "PM"])}</div></div>
+      <div class="hm-w hm-n" style="position:relative">${col(["Pregame", "Ça chauffe", "Spicy", "Hardcore", "Pregame"])}</div>
       <div class="mut" style="font-size:16px;margin-top:12px;position:relative">D'inconnus à meilleurs potes, en une soirée.</div>
     </div>
     <div class="sp"></div>
@@ -280,12 +280,12 @@ const trialSection = () => {
   const st = (c, b, t, s, on) => `<div style="width:92px;text-align:center;position:relative;z-index:1"><div style="width:12px;height:12px;border-radius:50%;margin:0 auto;${on ? "background:#f2c14e;box-shadow:#e6aa00 0 0 10px" : "background:#141222;border:2px solid #4a4766"}"></div><div style="font-size:12px;font-weight:800;margin-top:6px;color:${c}">${t}</div><div style="font-size:11px;margin-top:2px;line-height:1.25;color:${c};font-weight:${b}">${s}</div></div>`;
   return `<div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;color:#ffe08a;text-shadow:#e6aa00 0 0 10px,#e6aa00 0 0 28px">3 jours offerts.</div>
   <div style="position:relative;display:flex;justify-content:space-between;margin-top:28px"><div style="position:absolute;top:5px;left:40px;right:40px;height:2px;background:linear-gradient(90deg,#f2c14e,#4a4766 45%,#4a4766)"></div>
-  ${st("#ffe08a", 700, "Ce soir", "Tout débloqué. Tu ne paies rien.", 1)}${st("#d1cfdd", 700, "Jour 2 : rappel", "On te prévient avant la fin de ton essai")}${st("#8d8aa8", 400, "Jour 3", "Début si tu restes")}</div>`;
+  ${st("#ffe08a", 700, "Ce soir", "Va au bout de la soirée. 0 € aujourd'hui.", 1)}${st("#fff", 700, "Jour 2", "On t'envoie un rappel.")}${st("#fff", 700, "Jour 3", "Ton semestre démarre.")}</div>`;
 };
 /* page scrollable en boucle (paywall 2 et paywall de fin), footer collé */
 function scrollPay({ bg, top, footer, onClose }) {
   const sec = (inner, pad) => `<section style="height:100%;scroll-snap-align:start;display:flex;flex-direction:column;padding:${pad}">${inner}</section>`;
-  const A = sec(top + `<div class="sp"></div><div id="hint" style="text-align:center;font-size:12px;color:#8d8aa8;transition:opacity .4s">Comment marche l'essai<div style="width:9px;height:9px;border-right:2px solid #8d8aa8;border-bottom:2px solid #8d8aa8;transform:rotate(45deg);margin:6px auto 0"></div></div>`, "max(54px,env(safe-area-inset-top)) 22px 200px");
+  const A = sec(top + `<div class="sp"></div><div id="hint" style="text-align:center;font-size:12px;color:#8d8aa8;transition:opacity .4s">Comment marche l'essai<div class="nudge" style="width:9px;height:9px;border-right:2px solid #8d8aa8;border-bottom:2px solid #8d8aa8;transform:rotate(45deg);margin:6px auto 0"></div></div>`, "max(54px,env(safe-area-inset-top)) 22px 200px");
   const B = sec(`<div class="sp"></div>` + trialSection() + `<div class="sp"></div>`, "max(54px,env(safe-area-inset-top)) 22px 200px");
   const el = h(`<div class="scr" style="padding:0;background:${bg}">
     <div id="sc" style="position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none">${B}${A}${B}${A}</div>
@@ -312,9 +312,9 @@ function paywall1(onClose, w) {
       <div style="display:flex;gap:14px;padding:6px 0;align-items:center"><span class="logo" style="color:#9b6bff;font-size:15px;white-space:nowrap">2:00 AM</span><b style="font-size:15px">On part en boîte ensemble. Potes à vie.</b></div>
     </div>
     <div class="sp"></div>
-    <div class="plan on" data-p="semester"><div><div class="n">Semestre</div><div class="s">Soit 0,67 € par semaine</div></div><div class="p">17,49 €</div></div>
+    <div class="plan on" data-p="semester"><div><div class="n">Semestre</div><div class="s">Soit 0,67 € par semaine</div></div><div class="p">17,49 €<small>pour 6 mois</small></div></div>
     <div class="plan" data-p="weekly"><div><div class="n">Semaine</div><div class="s" style="color:var(--mut)">Sans engagement</div></div><div class="p">4,69 €</div></div>
-    <button class="btn" id="pay" style="margin-top:14px;background:#5214A8;box-shadow:0 0 28px -6px #5214A8">Continuer</button>
+    <button class="btn" id="pay" style="margin-top:14px;background:#5214A8;box-shadow:0 0 28px -6px #5214A8">Continue</button>
     ${legal}
   </div>`);
   el.querySelectorAll(".plan").forEach(p => p.onclick = () => { plan = p.dataset.p; el.querySelectorAll(".plan").forEach(x => x.classList.toggle("on", x === p)); });
@@ -323,22 +323,24 @@ function paywall1(onClose, w) {
   el.querySelector(".rs").onclick = (e) => { e.preventDefault(); restore(home); };
 }
 function openPaywall() { paywall1(paywall2, "p1"); }
-function paywall(target) { paywall1(packs, "pack"); }
+function paywall(target) { paywall1(() => (store.get("p2n", 0) < 2 ? paywall2(packs) : packs()), "pack"); }
 
 /* ---------- paywall 2 : relance ---------- */
-function paywall2() {
-  T("paywall_view", { w: "p2" });
+function paywall2(back = home) {
+  T("paywall_view", { w: "p2" }); store.set("p2n", store.get("p2n", 0) + 1);
   const el = scrollPay({
     bg: "radial-gradient(90% 45% at 50% 18%, rgba(242,193,78,.16), transparent 70%), radial-gradient(110% 60% at 50% 100%, rgba(82,20,168,.35), transparent 70%), var(--bg)",
     top: `<div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;margin-top:10px;color:#ffe08a;text-shadow:#e6aa00 0 0 10px,#e6aa00 0 0 28px">On t'offre la soirée.</div>
       <div style="text-align:center;font-size:14px;margin-top:10px;color:#d1cfdd">Ce soir, c'est toi qui choisis où va la soirée.</div>` + nightFrise(),
-    footer: `<button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8;padding:13px">Lancer la soirée<small>3 jours offerts, puis 17,49 € / 6 mois</small></button>
-      <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
-      <div style="text-align:center;margin-top:6px"><a id="wk" href="#" style="font-size:12px;color:#6e6b87">ou 4,69 € la semaine, sans engagement</a></div>`,
-    onClose: () => { T("paywall_close", { w: "p2" }); home(); }
+    footer: `<div class="chk"><i></i>Rien à payer aujourd'hui</div>
+      <button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8;padding:13px">Lance la soirée<small>3 jours offerts, puis 17,49 € / 6 mois</small></button>
+      <div style="text-align:center;margin-top:6px"><a id="wk" href="#" style="font-size:12px;color:#6e6b87">ou 4,69 € la semaine, sans engagement</a></div>
+      <div style="text-align:center;margin-top:10px"><button class="link" id="fr" style="font-size:13px;font-weight:600;color:#8d8aa8;text-decoration:none">Jouer au Pregame gratuitement</button></div>`,
+    onClose: () => { T("paywall_close", { w: "p2" }); back(); }
   });
   el.querySelector("#pay").onclick = () => { T("checkout_click", { w: "p2", plan: "semester" }); location.href = PAY.semester; };
   el.querySelector("#wk").onclick = (e) => { e.preventDefault(); T("checkout_click", { w: "p2", plan: "weekly" }); location.href = PAY.weekly; };
+  el.querySelector("#fr").onclick = () => { T("paywall_free", { w: "p2" }); home(); };
 }
 
 /* ---------- réglages ---------- */
@@ -356,21 +358,21 @@ function settings() {
   el.querySelector("#r5").onclick = () => { location.href = "mailto:" + CONTACT + "?subject=9PM"; };
 }
 
-/* ---------- paywall de fin (option C) ---------- */
+/* ---------- paywall de fin : feuille sur le cadran du pack suivant (option A retenue) ---------- */
 function endPaywall(next) {
   T("paywall_view", { w: "end" });
-  const el = scrollPay({
-    bg: "radial-gradient(100% 50% at 50% 10%, rgba(201,68,14,.4), transparent 72%), var(--bg)",
-    top: `<div style="text-align:center"><div class="logo" style="font-size:44px;color:${next.neon};text-shadow:0 0 12px ${next.col},0 0 30px ${next.col}">${next.hour}:00<small>${next.ampm}</small></div>
-      <div style="font-family:'Dela Gothic One';font-size:22px;color:${next.neon};text-shadow:0 0 10px ${next.col}">${next.name}</div></div>
-      <div style="margin-top:22px">${nightMap("here")}</div>`,
-    footer: `<button class="btn" id="pay" style="background:${next.col};box-shadow:0 0 28px -6px ${next.col};padding:13px">On enchaîne<small>3 jours offerts, puis 17,49 € / 6 mois</small></button>
-      <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
-      <div style="text-align:center;margin-top:6px"><button class="link" id="te" style="font-size:12px;color:#6e6b87">Terminer la soirée</button></div>`,
-    onClose: () => { T("paywall_close", { w: "end" }); home(); }
-  });
-  el.querySelector("#pay").onclick = () => { T("checkout_click", { w: "end", plan: "semester" }); location.href = PAY.semester; };
-  el.querySelector("#te").onclick = () => { T("paywall_close", { w: "end" }); home(); };
+  S.pack = next; S.quarter = 0; newQuarter();
+  const el = dial({ locked: true });
+  const sh = document.createElement("div"); sh.className = "sheet"; sh.style.borderTop = `1px solid ${next.col}8c`;
+  sh.innerHTML = `<div style="width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin:0 auto 16px"></div>
+    <div style="font-family:'Dela Gothic One';font-size:26px;line-height:1.1">On enchaîne ?</div>
+    <div class="mut" style="font-size:14px;margin-top:8px;color:#d1cfdd">${next.name} commence. Les questions montent d'un cran.</div>
+    <div class="chk" style="margin-top:18px"><i></i>Rien à payer aujourd'hui</div>
+    <button class="btn" id="pay" style="background:${next.col};box-shadow:0 0 28px -6px ${next.col};padding:13px">On enchaîne<small>3 jours offerts, puis 17,49 € / 6 mois</small></button>
+    <div style="text-align:center;margin-top:10px"><button class="link" id="te" style="font-size:12px;color:#6e6b87">Terminer la soirée</button></div>`;
+  el.appendChild(sh);
+  sh.querySelector("#pay").onclick = () => { T("checkout_click", { w: "end", plan: "semester" }); location.href = PAY.semester; };
+  sh.querySelector("#te").onclick = () => { T("paywall_close", { w: "end" }); home(); };
 }
 
 /* ---------- partie ---------- */
@@ -413,6 +415,7 @@ function dialSVG(pack, q, cells, prog) {
 function dial(opts = {}) {
   const pk = S.pack, i = S.turn % S.players.length, col = qCol(pk, S.quarter);
   const el = h(`<div class="scr" style="align-items:center">
+    <button class="x" id="qx" style="font-size:18px">×</button>
     ${neonName(player(), i)}
     <div class="dial breathe" id="dl" style="--c:${col}">${dialSVG(pk, S.quarter, S.cells, opts.fromProg ?? S.quarter)}
       <div class="ctr"><div class="t" id="tm" style="text-shadow:0 0 16px ${col}">${opts.fromTime || timeOf(pk, S.quarter)}<span>${pk.ampm}</span></div><div class="l" style="color:${shade(pk.col, .45)}">${pk.name}</div></div></div>
@@ -421,6 +424,8 @@ function dial(opts = {}) {
     <div class="hint" id="hint">Touche le cadran pour lancer</div>
   </div>`);
   let busy = false;
+  el.querySelector("#qx").onclick = (e) => { e.stopPropagation(); confirmQuit(); };
+  if (opts.locked) { el.querySelector("#dl").classList.remove("breathe"); return el; }
   if (opts.fromProg !== undefined) {
     setTimeout(() => { el.querySelector("#tm").innerHTML = `${timeOf(pk, S.quarter)}<span>${pk.ampm}</span>`; el.querySelector("#tm").animate([{ transform: "scale(1.1)" }, { transform: "scale(1)" }], { duration: 400 }); const C = 2 * Math.PI * 100; el.querySelector("#arc").setAttribute("stroke-dasharray", `${(S.quarter / 4 * C).toFixed(1)} ${C}`); }, 350);
   }
@@ -455,9 +460,9 @@ async function comet(el, target) {
   const svg = el.querySelector("svg"), ov = svg.querySelector("#ov"), n = S.cells.length;
   const paths = [...svg.querySelectorAll("path[data-c]")];
   const over = paths.map(p => { const o = document.createElementNS("http://www.w3.org/2000/svg", "path"); o.setAttribute("d", p.getAttribute("d")); o.setAttribute("fill", "#fff"); o.setAttribute("opacity", 0); o.setAttribute("filter", "url(#gl)"); ov.appendChild(o); return o; });
-  const turns = 1 + Math.random() * 2, start = Math.floor(Math.random() * n);
+  const turns = 1 + Math.random() * 0.5, start = Math.floor(Math.random() * n);
   let dist = Math.floor(turns * n); dist += ((target - (start + dist)) % n + n) % n;
-  const dur = 1400 + turns * 450, glow = new Array(n).fill(0);
+  const dur = 800, glow = new Array(n).fill(0);
   let last = start - 1, t0 = performance.now(), pt = t0;
   await new Promise(res => {
     const f = (now) => {
@@ -471,7 +476,7 @@ async function comet(el, target) {
     requestAnimationFrame(f);
   });
   over.forEach((o, i) => o.setAttribute("opacity", i === target ? 1 : 0));
-  await wait(550);
+  await wait(200);
 }
 
 async function trapReveal(el, target) {
@@ -520,12 +525,14 @@ async function endOfHour() {
   const nm = (x) => `<div style="height:34px;line-height:34px;color:${x.c};text-shadow:0 0 10px ${x.g}">${x.n}</div>`;
   const played = S.cells.map(c => ({ ...c, played: true }));
   const el = h(`<div class="scr" style="padding:0">
+    ${next ? `<button class="x" id="qx" style="font-size:18px;z-index:8">×</button>` : ""}
     <div id="od" class="scr" style="align-items:center;transition:opacity .8s;z-index:4">${neonName(player(), S.turn % S.players.length)}<div class="dial">${dialSVG(cur, 3, played, 4)}<div class="ctr"><div class="t">${cur.hour}:45<span>${cur.ampm}</span></div><div class="l" style="color:${shade(cur.col, .45)}">${cur.name}</div></div></div></div>
     <div class="bglow" id="gw" style="background-color:${from.g}"></div>
     <div class="bigh" id="bh" style="opacity:0;transition:opacity .8s">
       <div class="clip" style="height:64px"><div id="r1" style="font-size:56px;transition:transform .9s cubic-bezier(.3,0,.2,1.3)">${line(from)}${line(to)}</div></div>
       <div class="clip" style="height:34px;margin-top:10px"><div id="r2" style="font-family:'Dela Gothic One';font-size:26px;transition:transform .9s cubic-bezier(.3,0,.2,1.3)">${nm(from)}${nm(to)}</div></div>
     </div></div>`);
+  if (next) el.querySelector("#qx").onclick = confirmQuit;
   await wait(1000); el.querySelector("#od").style.opacity = 0; await wait(800); el.querySelector("#od").remove();
   const gw = el.querySelector("#gw"); gw.style.opacity = .45; gw.style.top = "70%";
   el.querySelector("#bh").style.opacity = 1; await wait(1200);
