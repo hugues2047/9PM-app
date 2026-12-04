@@ -87,7 +87,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=8").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=9").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -127,8 +127,6 @@ const DOSE = {
   hardcore: [[0, 0, 7, 4], [0, 0, 7, 4], [0, 0, 7, 4], [0, 0, 5, 6]]
 };
 const SPICY_SHARE = { pregame: .25, chauffe: .3, spicy: .7, hardcore: .5 };
-const RE_EX = /\bex\b/i;
-const RE_RULE = /jusqu'à (ton|son|la fin|leur)|pendant \d+ tours|valable|tu as un joker|choisis ton allié/i;
 const isSpecial = (x) => x.t.includes("Spéciale");
 
 function quarterBag(pack, q) {                    // niveaux à tirer pendant ce quart
@@ -142,28 +140,14 @@ function nextLevel() {
   if (S.lastLvl >= 3) { const j = b.findIndex(l => l <= 2); if (j >= 0 && Math.random() < .75) i = j; }
   return b.splice(i, 1)[0];
 }
-function recent() { return Store.get("recent", {}); }
-function remember(q) {                            // dernière partie où chaque question est tombée (sur ce téléphone)
-  const r = recent(); r[q] = S.gameNo;
-  const keys = Object.keys(r); if (keys.length > 600) keys.sort((x, y) => r[x] - r[y]).slice(0, 100).forEach(k => delete r[k]);
-  Store.set("recent", r);
-}
-const prefer = (arr, ok) => { const f = arr.filter(ok); return f.length ? f : arr; };
 
 function pick(list, lvl) {
   let src = list.filter(x => !S.used.has(x.q)); if (!src.length) src = list.slice();
   // 1. le bon niveau d'abord
   let best = Infinity, cands = [];
   for (const x of src) { const d = Math.abs(x.i - lvl); if (d < best) { best = d; cands = [x]; } else if (d === best) cands.push(x); }
-  // 2. puis les préférences souples, dans l'ordre
-  if (S.exCount >= 2) cands = prefer(cands, x => !RE_EX.test(x.q));                  // 2 questions sur les ex max
-  if (S.ruleQuarter === S.quarter) cands = prefer(cands, x => !RE_RULE.test(x.q));     // une règle qui dure à la fois
-  const r = recent(), age = (x) => r[x.q] || 0, oldest = Math.min(...cands.map(age));
-  cands = cands.filter(x => age(x) === oldest);                                       // jamais vue, sinon vue il y a le plus longtemps
   const x = rnd(cands);
-  S.used.add(x.q); remember(x.q); S.lastLvl = x.i;
-  if (RE_EX.test(x.q)) S.exCount = (S.exCount || 0) + 1;
-  if (RE_RULE.test(x.q)) S.ruleQuarter = S.quarter;
+  S.used.add(x.q); S.lastLvl = x.i;
   return x.q;
 }
 function drawQuestion(kind) {
@@ -373,8 +357,7 @@ function endPaywall(next) {
 /* ---------- partie ---------- */
 function start(pack) {
   T("pack_start", { pack: pack.id, mode: S.mode });
-  S.gameNo = Store.get("games", 0) + 1; Store.set("games", S.gameNo);
-  S.pack = pack; S.quarter = 0; S.used = new Set(); S.exCount = 0; S.ruleQuarter = -1; S.lastLvl = 0; newQuarter(); dial();
+  S.pack = pack; S.quarter = 0; S.used = new Set(); S.lastLvl = 0; newQuarter(); dial();
 }
 function newQuarter() {
   const n = S.mode === 60 ? 12 : 6;

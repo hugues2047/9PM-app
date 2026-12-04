@@ -34,8 +34,7 @@ Règles de tirage (`app.js`, constantes `DOSE`, `SPICY_SHARE`, fonctions `quarte
 - Piège : question taguée Piège au niveau max du quart ; gorgées doublées.
 - Hardcore : gorgées doublées sur toutes les cartes ; « finis ton verre » devient « finis ton verre + 2 gorgées ».
 - Case spéciale : questions Spéciale (hors thèmes « Noël : », etc.), niveau selon le quart et le pack.
-- Limites : 2 questions sur les ex maximum par partie ; une seule règle qui dure par quart.
-- Pas de répétition : une question ne revient pas dans la soirée. Entre les parties, le téléphone retient quand chaque question est tombée (`9pm_recent`) et tire en priorité les jamais vues, sinon les plus anciennes.
+- Pas de répétition : une question ne revient pas dans la soirée (aucune mémoire entre les parties).
 
 ## Stripe
 
