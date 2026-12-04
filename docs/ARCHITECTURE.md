@@ -23,19 +23,21 @@ Dernière mise à jour : 3 décembre 2026.
 
 `public/questions.json` : 393 questions `{q, i, t}` (texte, intensité 1 à 4, types `Spicy`, `Hardcore`, `Spéciale`, `Piège`). Source : doc « 100questions : le contenu ».
 
-Règles de tirage (`app.js`, constantes `DOSE`, `SPICY_SHARE`, fonctions `quarterBag`, `nextLevel`, `pick`, `drawQuestion`, `punish`) :
-- Un seul stock commun (toutes les questions sauf les Spéciales). Le tag `Hardcore` n'est plus utilisé pour le tirage.
-- Dosage par quart : pour chaque pack et chaque quart, nombre de cartes de niveau 1·2·3·4 sur les 11 cases normales (mode 60 ; en mode 30 on tire 5 cartes dans le même sac).
-  - Pregame et Spicy : 5·4·2·0, 3·4·3·1, 5·2·3·1, 3·3·3·2 (le quart 3 respire, le quart 4 relance).
-  - Ça chauffe : 1·5·4·1, 1·3·5·2, 2·3·4·2, 0·3·4·4 (on démarre dedans).
+Règles de tirage (`app.js`, constante `DOSE`, fonctions `quarterBag`, `nextLevel`, `pick`, `drawQuestion`, `punish`) :
+- Un seul stock commun (toutes les questions sauf les Spéciales). Le tag `Hardcore` n'est plus lu.
+- Pregame, Ça chauffe, Hardcore : tout le stock, Spicy compris, sans quota (les questions Spicy tombent selon leur poids dans la base). Pack Spicy : uniquement les questions taguées Spicy.
+- Dosage par quart : nombre de cartes de niveau 1·2·3·4 sur les 11 cases normales du mode 60.
+  - Pregame et Spicy : 5·4·2·0, 3·4·3·1, 5·2·3·1, 3·3·3·2.
+  - Ça chauffe : 1·5·4·1, 1·3·5·2, 2·3·4·2, 0·3·4·4.
   - Hardcore : 0·0·7·4 sur les trois premiers quarts, 0·0·5·6 au dernier.
-- Part de questions Spicy : Pregame 25 % (benchmark de la liste d'origine), Ça chauffe 30 %, Spicy 70 %, Hardcore 50 %. Pas de Spicy de niveau 3-4 dans le premier quart du Pregame et de Ça chauffe.
-- Respiration : après une carte de niveau 3 ou 4, la suivante est de niveau 1 ou 2 dans 75 % des cas (si le sac en contient encore).
+  - Mode 30 : 5 cartes, même répartition ramenée à 5 (ex. Pregame quart 1 : 2·2·1·0).
+- Respiration : après une carte de niveau 3 ou 4, la suivante est de niveau 1 ou 2 dans 75 % des cas (si le quart en contient encore). Règle ajoutée par Claude, pas encore validée.
+- Si le niveau voulu est épuisé : niveau au-dessus d'abord, puis en dessous.
 - Piège : question taguée Piège au niveau max du quart ; gorgées doublées.
-- Hardcore : gorgées doublées sur toutes les cartes ; « finis ton verre » devient « finis ton verre + 2 gorgées ».
-- Case spéciale : questions Spéciale (hors thèmes « Noël : », etc.), niveau selon le quart et le pack.
-- S'il n'y a plus de question au niveau voulu : niveau au-dessus d'abord, puis en dessous.
-- Pas de répétition : une question ne revient pas dans la soirée (aucune mémoire entre les parties).
+- Hardcore : gorgées doublées sur toutes les cartes.
+- Piège et Hardcore : « finis ton verre » devient « finis ton verre + 2 gorgées d'un nouveau verre ».
+- Case spéciale : questions Spéciale (thèmes compris), niveau selon le quart (+1 en Ça chauffe, +2 en Hardcore). Règle de niveau ajoutée par Claude, pas encore validée.
+- Une question ne revient pas dans la soirée. Aucune mémoire entre les parties.
 
 ## Stripe
 

@@ -87,7 +87,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=10").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=11").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -126,13 +126,16 @@ const DOSE = {
   spicy: [[5, 4, 2, 0], [3, 4, 3, 1], [5, 2, 3, 1], [3, 3, 3, 2]],
   hardcore: [[0, 0, 7, 4], [0, 0, 7, 4], [0, 0, 7, 4], [0, 0, 5, 6]]
 };
-const SPICY_SHARE = { pregame: .25, chauffe: .3, spicy: .7, hardcore: .5 };
 const isSpecial = (x) => x.t.includes("Spéciale");
 
 function quarterBag(pack, q) {                    // niveaux à tirer pendant ce quart
-  const bag = DOSE[pack.id][q].flatMap((k, l) => Array(k).fill(l + 1)).sort(() => Math.random() - .5);
-  const n = (S.mode === 60 ? 12 : 6) - 1;         // la dernière case est la Spéciale
-  return bag.slice(0, n);
+  let dose = DOSE[pack.id][q];
+  if (S.mode !== 60) {                            // mode 30 : 5 cartes, même répartition que le mode 60
+    const raw = dose.map(k => k * 5 / 11), out = raw.map(Math.floor);
+    raw.map((r, l) => [r - Math.floor(r), l]).sort((a, b) => b[0] - a[0]).slice(0, 5 - out.reduce((a, b) => a + b, 0)).forEach(([, l]) => out[l]++);
+    dose = out;
+  }
+  return dose.flatMap((k, l) => Array(k).fill(l + 1)).sort(() => Math.random() - .5);
 }
 function nextLevel() {
   const b = S.bag; if (!b || !b.length) return DOSE[S.pack.id][S.quarter].findIndex(k => k) + 1 || 2;
@@ -153,7 +156,7 @@ function pick(list, lvl) {
 function drawQuestion(kind) {
   const pk = S.pack, stock = Q.filter(x => !isSpecial(x));
   if (kind === "special") {
-    const sp = Q.filter(x => isSpecial(x) && !x.q.includes(" : "));
+    const sp = Q.filter(x => isSpecial(x));
     return pick(sp, Math.min(4, S.quarter + 1 + (pk.id === "hardcore" ? 2 : pk.id === "chauffe" ? 1 : 0)));
   }
   const top = 4 - [...DOSE[pk.id][S.quarter]].reverse().findIndex(k => k);              // niveau max du quart
@@ -161,16 +164,13 @@ function drawQuestion(kind) {
     const lvl = top, traps = stock.filter(x => x.t.includes("Piège") && !S.used.has(x.q));
     return traps.length ? pick(traps, lvl) : pick(stock, lvl);
   }
-  const lvl = nextLevel();
-  let spicy = Math.random() < SPICY_SHARE[pk.id];
-  if (spicy && S.quarter === 0 && lvl >= 3 && pk.id !== "spicy" && pk.id !== "hardcore") spicy = false; // pas de Spicy fort à 21h
-  const list = stock.filter(x => x.t.includes("Spicy") === spicy);
-  return pick(list, lvl);
+  const lvl = nextLevel();                        // Spicy : que les questions taguées Spicy ; les autres packs : tout le stock
+  return pick(pk.id === "spicy" ? stock.filter(x => x.t.includes("Spicy")) : stock, lvl);
 }
 const DOUBLE = (pk, trap) => pk.id === "hardcore" || trap;
 function punish(q, x2) {                          // Hardcore et Piège : gorgées doublées
   if (!x2) return q;
-  return q.replace(/(\d+) gorgées?/gi, (m, n) => `${n * 2} gorgées`).replace(/(finis?|fini) ton verre(?! \+)/gi, "$1 ton verre + 2 gorgées");
+  return q.replace(/(\d+) gorgées?/gi, (m, n) => `${n * 2} gorgées`).replace(/(finis?|fini) ton verre(?! \+)/gi, "$1 ton verre + 2 gorgées d'un nouveau verre");
 }
 
 /* ---------- alerte iOS ---------- */
