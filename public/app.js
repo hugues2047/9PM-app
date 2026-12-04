@@ -87,7 +87,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=17").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=24").then(r => r.json()).then(d => { Q = d; home(); /* paywall d'entrée masqué ce soir ; remettre : unlocked() ? home() : openPaywall() */ }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
