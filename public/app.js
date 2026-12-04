@@ -102,7 +102,7 @@ document.addEventListener("pointerup", goFullscreen, { once: true });
 const h = (html) => { $app.innerHTML = html; return $app.firstElementChild; };
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
-const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);   // majuscule au début de la 2e partie d'une question en deux temps
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);   // majuscule en début de question (et de 2e partie), quelle que soit la saisie dans la base
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 function shade(hex, k) { // k<0 plus sombre, k>0 plus clair
   const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
@@ -234,7 +234,7 @@ function players() {
 function packs() {
   const el = h(`<div class="scr">
     <button class="x" id="bk">×</button>
-    <div class="t1">On commence par où ?</div>
+    <div class="t1" style="padding-right:34px">On commence par où ?</div>
     <div style="margin-top:10px">${PACKS.map((p, i) => `<div class="pk" data-i="${i}" style="border-color:${p.col};${unlocked() || p.free ? `box-shadow:0 0 24px -8px ${p.col}` : "opacity:.8"}">
       <div><div class="n">${p.name}</div><div class="s">${p.sub}</div></div>
       ${p.free && !unlocked() ? `<div class="lock" style="color:#8aa4ff">Offert</div>` : ""}</div>`).join("")}</div>
@@ -490,7 +490,7 @@ async function trapReveal(el, target) {
 }
 
 function question(kind) {
-  const pk = S.pack, i = S.turn % S.players.length, c = pColor(i), q = punish(drawQuestion(kind), DOUBLE(S.pack, kind === "trap"));
+  const pk = S.pack, i = S.turn % S.players.length, c = pColor(i), q = cap(punish(drawQuestion(kind), DOUBLE(S.pack, kind === "trap")));
   T("question", { kind, pack: pk.id, q: S.quarter });
   const special = kind === "special", trap = kind === "trap";
   // question en deux temps : dans la base, « [pause] » (ou tout texte entre crochets) coupe la question ; le joueur appuie quand il a fait la 1re partie
