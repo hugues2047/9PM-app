@@ -4,7 +4,7 @@
 // Liens de paiement Stripe (Payment Links). Après paiement, Stripe renvoie sur /?paid=1, qui débloque les packs.
 // Code promo IKNOWHUGUES (100 %) accepté sur la page Stripe.
 const PAY = {
-  annual: "https://buy.stripe.com/8x27sK9pM53J35yd222sM04",  // 34,97 € par an, 3 jours offerts
+  semester: "https://buy.stripe.com/8x26oGeK6cwbgWofaa2sM06",  // 17,49 € pour 6 mois, 3 jours offerts
   weekly: "https://buy.stripe.com/6oU00i45sfIn5dG2no2sM05"   // 6,70 € par semaine
 };
 
@@ -39,7 +39,7 @@ const S = {
   hintSeen: store.get("hintSeen", false)
 };
 
-const unlocked = () => !PAY.annual || store.get("unlocked", false);
+const unlocked = () => !PAY.semester || store.get("unlocked", false);
 /* ---------- mesure d'audience maison (anonyme, envoyée à /api/e) ---------- */
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 const VID = store.get("vid", null) || (() => { const v = uid(); store.set("vid", v); return v; })();
@@ -87,7 +87,7 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=14").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
+checkReturn().finally(() => fetch("questions.json?v=15").then(r => r.json()).then(d => { Q = d; unlocked() ? home() : openPaywall(); }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -303,7 +303,7 @@ function scrollPay({ bg, top, footer, onClose }) {
 
 /* ---------- paywall 1 (ouverture, ou pack payant touché) ---------- */
 function paywall1(onClose, w) {
-  let plan = "annual"; T("paywall_view", { w });
+  let plan = "semester"; T("paywall_view", { w });
   const el = h(`<div class="scr pw" style="background:radial-gradient(110% 60% at 50% 0%, rgba(82,20,168,.45), transparent 70%), var(--bg)">
     <button class="x" id="cl">×</button>
     <div class="t1" style="margin-top:34px;padding-right:30px;font-size:31px">D'inconnus à meilleurs potes, en une soirée.</div>
@@ -312,7 +312,7 @@ function paywall1(onClose, w) {
       <div style="display:flex;gap:14px;padding:6px 0;align-items:center"><span class="logo" style="color:#9b6bff;font-size:15px;white-space:nowrap">2:00 AM</span><b style="font-size:15px">On part en boîte ensemble. Potes à vie.</b></div>
     </div>
     <div class="sp"></div>
-    <div class="plan on" data-p="annual"><div><div class="n">Annuel</div><div class="s">Soit 0,67 € par semaine</div></div><div class="p">34,97 €</div></div>
+    <div class="plan on" data-p="semester"><div><div class="n">Semestre</div><div class="s">Soit 0,67 € par semaine</div></div><div class="p">17,49 €</div></div>
     <div class="plan" data-p="weekly"><div><div class="n">Semaine</div><div class="s" style="color:var(--mut)">Sans engagement</div></div><div class="p">6,70 €</div></div>
     <button class="btn" id="pay" style="margin-top:14px;background:#5214A8;box-shadow:0 0 28px -6px #5214A8">Continuer</button>
     ${legal}
@@ -332,12 +332,12 @@ function paywall2() {
     bg: "radial-gradient(90% 45% at 50% 18%, rgba(242,193,78,.16), transparent 70%), radial-gradient(110% 60% at 50% 100%, rgba(82,20,168,.35), transparent 70%), var(--bg)",
     top: `<div style="text-align:center;font-family:'Dela Gothic One';font-size:32px;line-height:1.1;margin-top:10px;color:#ffe08a;text-shadow:#e6aa00 0 0 10px,#e6aa00 0 0 28px">On t'offre la soirée.</div>
       <div style="text-align:center;font-size:14px;margin-top:10px;color:#d1cfdd">Ce soir, c'est toi qui choisis où va la soirée.</div>` + nightFrise(),
-    footer: `<button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8;padding:13px">Lancer la soirée<small>3 jours offerts, puis 34,97 € par an</small></button>
+    footer: `<button class="btn" id="pay" style="background:#5214A8;box-shadow:0 0 28px -6px #5214A8;padding:13px">Lancer la soirée<small>3 jours offerts, puis 17,49 € pour 6 mois</small></button>
       <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
       <div style="text-align:center;margin-top:6px"><a id="wk" href="#" style="font-size:12px;color:#6e6b87">ou 6,70 € la semaine, sans engagement</a></div>`,
     onClose: () => { T("paywall_close", { w: "p2" }); home(); }
   });
-  el.querySelector("#pay").onclick = () => { T("checkout_click", { w: "p2", plan: "annual" }); location.href = PAY.annual; };
+  el.querySelector("#pay").onclick = () => { T("checkout_click", { w: "p2", plan: "semester" }); location.href = PAY.semester; };
   el.querySelector("#wk").onclick = (e) => { e.preventDefault(); T("checkout_click", { w: "p2", plan: "weekly" }); location.href = PAY.weekly; };
 }
 
@@ -364,12 +364,12 @@ function endPaywall(next) {
     top: `<div style="text-align:center"><div class="logo" style="font-size:44px;color:${next.neon};text-shadow:0 0 12px ${next.col},0 0 30px ${next.col}">${next.hour}:00<small>${next.ampm}</small></div>
       <div style="font-family:'Dela Gothic One';font-size:22px;color:${next.neon};text-shadow:0 0 10px ${next.col}">${next.name}</div></div>
       <div style="margin-top:22px">${nightMap("here")}</div>`,
-    footer: `<button class="btn" id="pay" style="background:${next.col};box-shadow:0 0 28px -6px ${next.col};padding:13px">On enchaîne<small>3 jours offerts, puis 34,97 € par an</small></button>
+    footer: `<button class="btn" id="pay" style="background:${next.col};box-shadow:0 0 28px -6px ${next.col};padding:13px">On enchaîne<small>3 jours offerts, puis 17,49 € pour 6 mois</small></button>
       <div style="text-align:center;font-size:12px;margin-top:10px;color:#c3a0ff;font-weight:700">Rien à payer aujourd'hui</div>
       <div style="text-align:center;margin-top:6px"><button class="link" id="te" style="font-size:12px;color:#6e6b87">Terminer la soirée</button></div>`,
     onClose: () => { T("paywall_close", { w: "end" }); home(); }
   });
-  el.querySelector("#pay").onclick = () => { T("checkout_click", { w: "end", plan: "annual" }); location.href = PAY.annual; };
+  el.querySelector("#pay").onclick = () => { T("checkout_click", { w: "end", plan: "semester" }); location.href = PAY.semester; };
   el.querySelector("#te").onclick = () => { T("paywall_close", { w: "end" }); home(); };
 }
 

@@ -44,9 +44,11 @@ Règles de tirage (`app.js`, constante `DOSE`, fonctions `quarterBag`, `nextLeve
 | Objet | ID |
 |---|---|
 | Produit « 9PM : tous les packs » | `prod_Vk8HyK6TVJN6yJ` |
-| Prix annuel 34,97 € / an | `price_1Uie1eCgxG3HuVAFtQq5AIhY` |
+| Prix semestre 17,49 € / 6 mois (actuel) | `price_1UixBqCgxG3HuVAFJPkdno4e` |
+| Prix annuel 34,97 € / an (ancien, plus affiché) | `price_1Uie1eCgxG3HuVAFtQq5AIhY` |
 | Prix semaine 6,70 € / semaine | `price_1Uie1eCgxG3HuVAFGTCCHp3E` |
-| Lien annuel (3 jours d'essai, carte demandée) | https://buy.stripe.com/8x27sK9pM53J35yd222sM04 |
+| Lien semestre (3 jours d'essai, carte demandée) | https://buy.stripe.com/8x26oGeK6cwbgWofaa2sM06 (`plink_1UixBuCgxG3HuVAFKphMLDXm`) |
+| Lien annuel (ancien, toujours actif, plus affiché) | https://buy.stripe.com/8x27sK9pM53J35yd222sM04 |
 | Lien semaine | https://buy.stripe.com/6oU00i45sfIn5dG2no2sM05 |
 | Coupon 100 % à vie + code promo `IKNOWHUGUES` | coupon `1d3mHErm`, `promo_1Uie1nCgxG3HuVAF3RlFK5Wf` |
 | Portail client (connexion par e-mail) | https://billing.stripe.com/p/login/eVq6oG31o53J21uaTU2sM01 |
@@ -74,7 +76,7 @@ Identifiants : `vid` (aléatoire, gardé dans le navigateur), `sid` (par onglet)
 |---|---|---|
 | `visit` | chargement du site | `path` ; provenance (`utm_source`, `ref` ou référent) |
 | `paywall_view` / `paywall_close` | paywall affiché / fermé | `w` : `p1`, `p2`, `pack`, `end` |
-| `checkout_click` | clic vers Stripe | `w`, `plan` (`annual`, `weekly`) |
+| `checkout_click` | clic vers Stripe | `w`, `plan` (`semester`, `weekly` ; `annual` avant le 4/12) |
 | `purchase` | paiement vérifié au retour de Stripe | |
 | `restore` | « Restaurer mes achats » | `ok` |
 | `home`, `settings`, `fullscreen` | écrans / plein écran | |
