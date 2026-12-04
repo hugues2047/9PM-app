@@ -32,6 +32,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": 
 try { $("pw").value = localStorage.getItem("9pm_stats_pw") || ""; } catch (e) {}
 const LBL = { visit: "Visiteurs", paywall_view: "Ont vu un paywall", checkout_click: "Ont cliqué payer", purchase: "Ont payé (vérifié)", players: "Ont lancé une soirée (joueurs)", pack_start: "Ont démarré un pack", hour: "Ont fini une heure", night_end: "Sont allés jusqu'à 2 AM" };
 const W = { p1: "Paywall 1 (ouverture)", p2: "Paywall 2 (relance)", pack: "Pack payant touché", end: "Fin du Pregame" };
+const PLAN = { weekly: "Semaine", semester: "Semestre" };
 function table(rows, cols, bar) {
   if (!rows || !rows.length) return `<div class="mut">Rien pour l'instant.</div>`;
   const max = bar ? Math.max(...rows.map(r => +r[bar] || 0), 1) : 1;
@@ -45,14 +46,16 @@ async function load() {
   try { localStorage.setItem("9pm_stats_pw", pw); } catch (e) {}
   const f = Object.fromEntries(d.funnel.map(x => [x.name, x.n])), v = f.visit || 0;
   const pct = (n) => v ? Math.round(n / v * 100) + " %" : "";
+  const sum = (arr, w, name) => (arr || []).filter(x => x.w === w && (!name || x.name === name)).reduce((a, x) => a + x.n, 0);
+  const pws = (d.paywalls || []).map(p => { const pay = sum(d.checkouts, p.w); return { ...p, pay, conv: p.views ? Math.round(pay / p.views * 100) + " %" : "", close: sum(d.exits, p.w, "paywall_close"), free: sum(d.exits, p.w, "paywall_free") }; });
   const order = ["visit", "paywall_view", "checkout_click", "purchase", "players", "pack_start", "hour", "night_end"];
   $("out").innerHTML = `
   <div class="kpis">${["visit", "checkout_click", "purchase", "night_end"].map(k => `<div class="k"><span class="mut">${LBL[k]}</span><b>${f[k] || 0}</b></div>`).join("")}
     <div class="k"><span class="mut">Joueurs par soirée</span><b>${d.players?.avg ?? "-"}</b></div></div>
   <h2>Entonnoir (personnes uniques)</h2>${table(order.map(k => ({ step: LBL[k], n: f[k] || 0, p: pct(f[k] || 0) })), [["step", "Étape"], ["n", "Personnes"], ["p", "% des visiteurs"]], "n")}
   <h2>Visiteurs par jour</h2>${table(d.daily, [["day", "Jour"], ["visitors", "Visiteurs"], ["sessions", "Sessions"]], "visitors")}
-  <h2>Paywalls</h2>${table(d.paywalls, [["w", "Paywall", x => W[x] || x], ["views", "Vues"], ["people", "Personnes"]], "views")}
-  <h2>Clics vers le paiement</h2>${table(d.checkouts, [["w", "Depuis", x => W[x] || x], ["plan", "Offre", x => x === "weekly" ? "Semaine" : "Annuel"], ["n", "Clics"]], "n")}
+  <h2>Paywalls : ce qu'ils font</h2>${table(pws, [["w", "Paywall", x => W[x] || x], ["views", "Vues"], ["people", "Personnes"], ["pay", "Clics payer"], ["conv", "% vues → payer"], ["close", "Fermés (croix)"], ["free", "Lien gratuit"]], "views")}
+  <h2>Clics vers le paiement</h2>${table(d.checkouts, [["w", "Depuis", x => W[x] || x], ["plan", "Offre", x => PLAN[x] || x], ["n", "Clics"]], "n")}
   <h2>Packs lancés</h2>${table(d.packs, [["pack", "Pack"], ["n", "Parties"]], "n")}
   <h2>Mode</h2>${table(d.modes, [["mode", "Questions"], ["n", "Parties"]], "n")}
   <h2>Jusqu'où ils vont (quarts terminés)</h2>${table(d.depth, [["pack", "Pack"], ["quarter", "Quart terminé"], ["n", "Fois"]], "n")}

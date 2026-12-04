@@ -16,7 +16,7 @@ async function stripe(env, path) {
 const ACTIVE = new Set(["active", "trialing"]);
 
 // ---------- mesure d'audience maison (D1) ----------
-const EVENTS = new Set(["visit", "home", "paywall_view", "paywall_close", "checkout_click", "purchase", "restore", "players", "pack_start",
+const EVENTS = new Set(["visit", "home", "paywall_view", "paywall_close", "paywall_free", "checkout_click", "purchase", "restore", "players", "pack_start",
   "question", "quarter", "hour", "pack_change", "quit", "night_end", "settings", "fullscreen"]);
 function device(ua = "") { return /iPhone|iPad|iPod/.test(ua) ? "ios" : /Android/.test(ua) ? "android" : /Mobile/.test(ua) ? "mobile" : "desktop"; }
 async function track(req, env) {
@@ -43,7 +43,7 @@ async function stats(url, req, env) {
   const days = Math.min(90, Math.max(1, +url.searchParams.get("days") || 7));
   const since = new Date(Date.now() + 3600e3 - (days - 1) * 864e5).toISOString().slice(0, 10);
   const q = (sql, ...p) => env.DB.prepare(sql).bind(since, ...p).all().then(r => r.results);
-  const [daily, funnel, paywalls, checkouts, packs, modes, depth, refs, countries, devices, players, quits] = await Promise.all([
+  const [daily, funnel, paywalls, checkouts, packs, modes, depth, refs, countries, devices, players, quits, exits] = await Promise.all([
     q("SELECT day, COUNT(DISTINCT vid) visitors, COUNT(DISTINCT sid) sessions FROM events WHERE day>=? AND name='visit' GROUP BY day ORDER BY day"),
     q("SELECT name, COUNT(DISTINCT vid) n FROM events WHERE day>=? AND name IN ('visit','paywall_view','checkout_click','purchase','players','pack_start','hour','night_end') GROUP BY name"),
     q("SELECT json_extract(props,'$.w') w, COUNT(*) views, COUNT(DISTINCT vid) people FROM events WHERE day>=? AND name='paywall_view' GROUP BY w"),
@@ -55,9 +55,10 @@ async function stats(url, req, env) {
     q("SELECT country, COUNT(DISTINCT vid) n FROM events WHERE day>=? AND name='visit' GROUP BY country ORDER BY n DESC LIMIT 10"),
     q("SELECT device, COUNT(DISTINCT vid) n FROM events WHERE day>=? AND name='visit' GROUP BY device ORDER BY n DESC"),
     q("SELECT ROUND(AVG(json_extract(props,'$.n')),1) avg, COUNT(*) n FROM events WHERE day>=? AND name='players'"),
-    q("SELECT COALESCE(json_extract(props,'$.pack'),'?') || ', quart ' || (COALESCE(json_extract(props,'$.q'),0)+1) at, COUNT(*) n FROM events WHERE day>=? AND name='quit' GROUP BY at ORDER BY n DESC")
+    q("SELECT COALESCE(json_extract(props,'$.pack'),'?') || ', quart ' || (COALESCE(json_extract(props,'$.q'),0)+1) at, COUNT(*) n FROM events WHERE day>=? AND name='quit' GROUP BY at ORDER BY n DESC"),
+    q("SELECT json_extract(props,'$.w') w, name, COUNT(*) n FROM events WHERE day>=? AND name IN ('paywall_close','paywall_free') GROUP BY w, name")
   ]);
-  return json({ ok: true, days, since, daily, funnel, paywalls, checkouts, packs, modes, depth, refs, countries, devices, players: players[0], quits });
+  return json({ ok: true, days, since, daily, funnel, paywalls, checkouts, packs, modes, depth, refs, countries, devices, players: players[0], quits, exits });
 }
 
 async function api(url, req, env) {
