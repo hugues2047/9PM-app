@@ -225,7 +225,13 @@ function players() {
     ok.style.opacity = n < 2 ? .4 : 1;
   };
   el.querySelector("#f").onsubmit = (e) => { e.preventDefault(); const v = el.querySelector("#nm").value.trim(); if (v) { S.players.push(v); store.set("players", S.players); el.querySelector("#nm").value = ""; render(); } el.querySelector("#nm").focus(); };
-  el.querySelector("#ok").onclick = () => { if (S.players.length >= 2) { T("players", { n: S.players.length }); packs(); } };
+  el.querySelector("#ok").onclick = () => {
+    if (S.players.length < 2) return;
+    T("players", { n: S.players.length });
+    // paywall avant les packs : une fois par session, Pregame gratuit toujours visible
+    if (!unlocked() && !sessionStorage.getItem("prepw")) { sessionStorage.setItem("prepw", "1"); paywall1(packs, "pre", () => start(PACKS[0])); }
+    else packs();
+  };
   el.querySelector("#bk").onclick = home;
   render();
 }
@@ -303,7 +309,7 @@ function scrollPay({ bg, top, footer, onClose }) {
 }
 
 /* ---------- paywall 1 (ouverture, ou pack payant touché) ---------- */
-function paywall1(onClose, w) {
+function paywall1(onClose, w, onFree) {
   let plan = "semester"; T("paywall_view", { w });
   const el = h(`<div class="scr pw" style="background:radial-gradient(110% 60% at 50% 0%, rgba(82,20,168,.45), transparent 70%), var(--bg)">
     <button class="x" id="cl">×</button>
@@ -316,8 +322,10 @@ function paywall1(onClose, w) {
     <div class="plan on" data-p="semester"><div><div class="n">Semestre</div><div class="s">Soit 0,67 € par semaine</div></div><div class="p">17,49 €<small>pour 6 mois</small></div></div>
     <div class="plan" data-p="weekly"><div><div class="n">Semaine</div><div class="s" style="color:var(--mut)">Sans engagement</div></div><div class="p">4,69 €</div></div>
     <button class="btn" id="pay" style="margin-top:14px;background:#5214A8;box-shadow:0 0 28px -6px #5214A8">Continue</button>
+    ${onFree ? `<div style="text-align:center;margin-top:12px"><button class="link" id="fr" style="font-size:14px;font-weight:600;color:#d1cfdd;text-decoration:none">Jouer au Pregame gratuitement</button></div>` : ""}
     ${legal}
   </div>`);
+  if (onFree) el.querySelector("#fr").onclick = () => { T("paywall_free", { w }); onFree(); };
   el.querySelectorAll(".plan").forEach(p => p.onclick = () => { plan = p.dataset.p; el.querySelectorAll(".plan").forEach(x => x.classList.toggle("on", x === p)); });
   el.querySelector("#pay").onclick = () => { T("checkout_click", { w, plan }); if (PAY[plan]) location.href = PAY[plan]; };
   el.querySelector("#cl").onclick = () => { T("paywall_close", { w }); onClose(); };

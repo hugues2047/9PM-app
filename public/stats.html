@@ -31,7 +31,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 try { $("pw").value = localStorage.getItem("9pm_stats_pw") || ""; } catch (e) {}
 const LBL = { visit: "Visiteurs", paywall_view: "Ont vu un paywall", checkout_click: "Ont cliqué payer", purchase: "Ont payé (vérifié)", players: "Ont lancé une soirée (joueurs)", pack_start: "Ont démarré un pack", hour: "Ont fini une heure", night_end: "Sont allés jusqu'à 2 AM" };
-const W = { p1: "Paywall 1 (ouverture)", p2: "Paywall 2 (relance)", pack: "Pack payant touché", end: "Fin du Pregame" };
+const W = { p1: "Paywall 1 (ouverture)", p2: "Paywall 2 (relance)", pack: "Pack payant touché", end: "Fin du Pregame", pre: "Avant les packs" };
 const PLAN = { weekly: "Semaine", semester: "Semestre" };
 function table(rows, cols, bar) {
   if (!rows || !rows.length) return `<div class="mut">Rien pour l'instant.</div>`;
