@@ -546,7 +546,7 @@ async function endOfHour() {
   const el = h(`<div class="scr" style="padding:0">
     ${next ? `<button class="x" id="qx" style="font-size:18px;z-index:8">×</button>` : ""}
     <div id="od" class="scr" style="align-items:center;transition:opacity .8s;z-index:4"><div style="margin-top:42px">${neonName(player(), S.turn % S.players.length)}</div><div class="dial">${dialSVG(cur, 3, played, 4)}<div class="ctr"><div class="t">${cur.hour}:45<span>${cur.ampm}</span></div><div class="l" style="color:${shade(cur.col, .45)}">${cur.name}</div></div></div></div>
-    <div class="bglow" id="gw" style="background-color:${from.g}"></div>
+    <div class="bglow" id="gw" style="color:${from.g}"></div>
     <div class="bigh" id="bh" style="opacity:0;transition:opacity .8s">
       <div class="clip" style="height:64px"><div id="r1" style="font-size:56px;transition:transform .9s cubic-bezier(.3,0,.2,1.3)">${line(from)}${line(to)}</div></div>
       <div class="clip" style="height:34px;margin-top:10px"><div id="r2" style="font-family:'Dela Gothic One';font-size:26px;transition:transform .9s cubic-bezier(.3,0,.2,1.3)">${nm(from)}${nm(to)}</div></div>
@@ -556,7 +556,7 @@ async function endOfHour() {
   const gw = el.querySelector("#gw"); gw.style.opacity = .45; gw.style.top = "70%";
   el.querySelector("#bh").style.opacity = 1; await wait(1200);
   el.querySelector("#r1").style.transform = el.querySelector("#r2").style.transform = "translateY(-50%)";
-  gw.style.backgroundColor = to.g; gw.style.top = "30%";
+  gw.style.color = to.g; gw.style.top = "30%";
   await wait(2400);
   if (!next) return finale(el, to);
   el.querySelector("#bh").style.opacity = 0; await wait(800);
