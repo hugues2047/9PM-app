@@ -4,8 +4,8 @@
 // Liens de paiement Stripe (Payment Links). Après paiement, Stripe renvoie sur /?paid=1, qui débloque les packs.
 // Code promo IKNOWHUGUES (100 %) accepté sur la page Stripe.
 const PAY = {
-  semester: "https://buy.stripe.com/8x26oGeK6cwbgWofaa2sM06",  // 17,49 € pour 6 mois, 3 jours offerts
-  weekly: "https://buy.stripe.com/4gM8wO9pM3ZF5dG8LM2sM07"   // 4,69 € par semaine
+  semester: "/api/checkout?plan=semester",  // 17,49 € pour 6 mois, 3 jours offerts (session Stripe créée par le worker, retour au jeu si on quitte)
+  weekly: "/api/checkout?plan=weekly"        // 4,69 € par semaine
 };
 
 const PACKS = [

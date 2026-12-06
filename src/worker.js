@@ -61,9 +61,36 @@ async function stats(url, req, env) {
   return json({ ok: true, days, since, daily, funnel, paywalls, checkouts, packs, modes, depth, refs, countries, devices, players: players[0], quits, exits });
 }
 
+// GET /api/checkout?plan=semester|weekly : crée la session Stripe avec un retour vers le jeu si on quitte le paiement
+// (les Payment Links renvoient vers stripe.com). En cas d'échec, on retombe sur le Payment Link.
+const PLANS = {
+  semester: { price: "price_1UixBqCgxG3HuVAFJPkdno4e", trial: 3, link: "https://buy.stripe.com/8x26oGeK6cwbgWofaa2sM06" },
+  weekly: { price: "price_1UixDwCgxG3HuVAFUyyXTCvm", trial: 0, link: "https://buy.stripe.com/4gM8wO9pM3ZF5dG8LM2sM07" },
+};
+async function checkout(url, env) {
+  const plan = PLANS[url.searchParams.get("plan")] ? url.searchParams.get("plan") : "semester", P = PLANS[plan];
+  if (!env.STRIPE_KEY) return Response.redirect(P.link, 303);
+  const f = new URLSearchParams({
+    mode: "subscription", "line_items[0][price]": P.price, "line_items[0][quantity]": "1",
+    success_url: "https://9pm-app.com/?paid=1&session_id={CHECKOUT_SESSION_ID}",
+    cancel_url: "https://9pm-app.com/?back=1",
+    allow_promotion_codes: "true", payment_method_collection: "always",
+    "metadata[app]": "9pm", "metadata[plan]": plan, "subscription_data[metadata][app]": "9pm", "subscription_data[metadata][plan]": plan,
+  });
+  if (P.trial) f.set("subscription_data[trial_period_days]", String(P.trial));
+  try {
+    const r = await fetch(STRIPE + "checkout/sessions", { method: "POST", body: f,
+      headers: { Authorization: `Bearer ${env.STRIPE_KEY}`, "content-type": "application/x-www-form-urlencoded" } });
+    const s = await r.json();
+    if (r.ok && s.url) return Response.redirect(s.url, 303);
+  } catch (e) {}
+  return Response.redirect(P.link, 303);
+}
+
 async function api(url, req, env) {
   if (url.pathname === "/api/e" && req.method === "POST") return env.DB ? track(req, env) : new Response(null, { status: 204 });
   if (url.pathname === "/api/stats") return stats(url, req, env);
+  if (url.pathname === "/api/checkout") return checkout(url, env);
   if (!env.STRIPE_KEY) return json({ ok: null, reason: "no_key" }, 503);
   try {
     if (url.pathname === "/api/verify") {
