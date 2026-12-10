@@ -87,7 +87,9 @@ async function restore(done) {
 }
 const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/conditions.html">Conditions</a><a href="/confidentialite.html">Confidentialité</a></div>`;
 
-checkReturn().finally(() => fetch("questions.json?v=26").then(r => r.json()).then(d => { Q = d; home(); /* paywall d'entrée masqué ce soir ; remettre : unlocked() ? home() : openPaywall() */ }));
+const SB = "https://uorfpuwhtjtmxphndzga.supabase.co/rest/v1/questions?select=text,intensity,tags&order=id", SBK = "sb_publishable_egkPfwpSXGookNzzuSj6WA_xIeuF82R";
+const loadQ = () => fetch(SB, { headers: { apikey: SBK } }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { if (!d.length) throw 0; return d.map(x => ({ q: x.text, i: x.intensity, t: x.tags || [] })); }).catch(() => fetch("questions.json?v=26").then(r => r.json()));
+checkReturn().finally(() => loadQ().then(d => { Q = d; home(); /* paywall d'entrée masqué ce soir ; remettre : unlocked() ? home() : openPaywall() */ }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
