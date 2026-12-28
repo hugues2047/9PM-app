@@ -65,10 +65,28 @@ async function checkReturn() {
   try {
     const r = await fetch("/api/verify?session_id=" + encodeURIComponent(sid || ""));
     const d = await r.json();
-    if (d.ok === true) { store.set("unlocked", true); if (d.customer) store.set("customer", d.customer); T("purchase", {}); }
+    if (d.ok === true) { store.set("unlocked", true); if (d.customer) store.set("customer", d.customer); if (!p.get("again")) T("purchase", {}); }
     else if (d.reason === "no_key" && paid) store.set("unlocked", true); // seulement si la clé Stripe n'est pas configurée
   } catch (e) { /* réseau : l'utilisateur pourra « Restaurer mes achats » */ }
 }
+// Paiement terminé dans un autre navigateur (cas TikTok / Instagram) : on demande au serveur si cet appareil est abonné.
+let onUnlock = null; // { el, go } : écran de paiement affiché, et où aller une fois débloqué
+let syncing = false;
+async function syncAccess() {
+  if (unlocked() || syncing) return;
+  syncing = true;
+  try {
+    const d = await fetch("/api/access?d=" + VID, { signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined }).then(r => r.json());
+    if (d.ok === true) {
+      store.set("unlocked", true); if (d.customer) store.set("customer", d.customer);
+      if (onUnlock && onUnlock.el.isConnected) onUnlock.go();
+    }
+  } catch (e) {}
+  syncing = false;
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncAccess(); });
+window.addEventListener("pageshow", (e) => { if (e.persisted) syncAccess(); });
+const pay = (plan) => { if (PAY[plan]) location.href = PAY[plan] + "&d=" + VID; };
 async function restore(done) {
   $modal.innerHTML = `<div class="alert"><div class="b"><h4>Restaurer mes achats</h4><p>L'e-mail utilisé pour le paiement.</p><input id="em" type="email" autocomplete="email" style="width:100%;margin-top:12px;background:#1b1928;border:1px solid #3a3750;border-radius:8px;color:#fff;font:15px -apple-system,'Albert Sans';padding:9px 10px;outline:none"><p id="ms" style="min-height:16px"></p></div><div class="r"><button id="mc">Annuler</button><button id="mo" style="font-weight:700">Restaurer</button></div></div>`;
   $modal.classList.remove("hidden");
@@ -89,7 +107,7 @@ const legal = `<div class="legal"><a href="#" class="rs">Restaurer</a><a href="/
 
 const SB = "https://uorfpuwhtjtmxphndzga.supabase.co/rest/v1/questions?select=text,intensity,tags&order=id", SBK = "sb_publishable_egkPfwpSXGookNzzuSj6WA_xIeuF82R";
 const loadQ = () => fetch(SB, { headers: { apikey: SBK } }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { if (!d.length) throw 0; return d.map(x => ({ q: x.text, i: x.intensity, t: x.tags || [] })); }).catch(() => fetch("questions.json?v=26").then(r => r.json()));
-checkReturn().finally(() => loadQ().then(d => { Q = d; home(); /* paywall d'entrée masqué ce soir ; remettre : unlocked() ? home() : openPaywall() */ }));
+checkReturn().then(syncAccess).finally(() => loadQ().then(d => { Q = d; home(); /* paywall d'entrée masqué ce soir ; remettre : unlocked() ? home() : openPaywall() */ }));
 
 /* ---------- plein écran (Chrome, Android) au premier toucher ---------- */
 function goFullscreen() {
@@ -327,9 +345,10 @@ function paywall1(onClose, w, onFree) {
     ${onFree ? `<div style="text-align:center;margin-top:12px"><button class="link" id="fr" style="font-size:14px;font-weight:600;color:#d1cfdd;text-decoration:none">Jouer au Pregame gratuitement</button></div>` : ""}
     ${legal}
   </div>`);
+  onUnlock = { el, go: S.players.length > 1 ? packs : home };
   if (onFree) el.querySelector("#fr").onclick = () => { T("paywall_free", { w }); onFree(); };
   el.querySelectorAll(".plan").forEach(p => p.onclick = () => { plan = p.dataset.p; el.querySelectorAll(".plan").forEach(x => x.classList.toggle("on", x === p)); });
-  el.querySelector("#pay").onclick = () => { T("checkout_click", { w, plan }); if (PAY[plan]) location.href = PAY[plan]; };
+  el.querySelector("#pay").onclick = () => { T("checkout_click", { w, plan }); pay(plan); };
   el.querySelector("#cl").onclick = () => { T("paywall_close", { w }); onClose(); };
   el.querySelector(".rs").onclick = (e) => { e.preventDefault(); restore(home); };
 }
@@ -349,8 +368,9 @@ function paywall2(back = home) {
       <div style="text-align:center;margin-top:10px"><button class="link" id="fr" style="font-size:13px;font-weight:600;color:#8d8aa8;text-decoration:none">Jouer au Pregame gratuitement</button></div>`,
     onClose: () => { T("paywall_close", { w: "p2" }); back(); }
   });
-  el.querySelector("#pay").onclick = () => { T("checkout_click", { w: "p2", plan: "semester" }); location.href = PAY.semester; };
-  el.querySelector("#wk").onclick = (e) => { e.preventDefault(); T("checkout_click", { w: "p2", plan: "weekly" }); location.href = PAY.weekly; };
+  onUnlock = { el, go: S.players.length > 1 ? packs : home };
+  el.querySelector("#pay").onclick = () => { T("checkout_click", { w: "p2", plan: "semester" }); pay("semester"); };
+  el.querySelector("#wk").onclick = (e) => { e.preventDefault(); T("checkout_click", { w: "p2", plan: "weekly" }); pay("weekly"); };
   el.querySelector("#fr").onclick = () => { T("paywall_free", { w: "p2" }); home(); };
 }
 
@@ -382,7 +402,8 @@ function endPaywall(next) {
     <button class="btn" id="pay" style="background:${next.col};box-shadow:0 0 28px -6px ${next.col};padding:13px">On enchaîne<small>3 jours offerts, puis 17,49 € / 6 mois</small></button>
     <div style="text-align:center;margin-top:10px"><button class="link" id="te" style="font-size:12px;color:#6e6b87">Terminer la soirée</button></div>`;
   el.appendChild(sh);
-  sh.querySelector("#pay").onclick = () => { T("checkout_click", { w: "end", plan: "semester" }); location.href = PAY.semester; };
+  onUnlock = { el: sh, go: () => { S.pack = next; S.quarter = 0; newQuarter(); dial({ countdown: true, fork: next.id === "spicy" }); } };
+  sh.querySelector("#pay").onclick = () => { T("checkout_click", { w: "end", plan: "semester" }); pay("semester"); };
   sh.querySelector("#te").onclick = () => { T("paywall_close", { w: "end" }); home(); };
 }
 

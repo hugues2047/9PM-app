@@ -60,6 +60,8 @@ Pas de TVA calculée (franchise en base supposée). Les liens renvoient sur `htt
 ## Déblocage des packs
 
 - Au retour de Stripe, le site appelle `/api/verify?session_id=…`. Le Worker interroge Stripe et ne débloque que si la session est payée (ou à 0 € avec le code promo).
+- Paiement fini dans un autre navigateur (TikTok, Instagram) : `/api/checkout?plan=…&d=<vid>` enregistre la session dans la table D1 `checkouts` (`session_id`, `device`, `plan`, `ts`). Au chargement et au retour sur la page, le jeu appelle `/api/access?d=<vid>` et se débloque si l'abonnement est actif ou en essai.
+- Pas de double abonnement par appareil : si l'appareil a déjà un abonnement actif, `/api/checkout` débloque au lieu de faire payer ; si un paiement est déjà ouvert, il est repris.
 - « Restaurer mes achats » : `/api/restore` cherche un abonnement actif ou en essai pour l'e-mail donné.
 - Le déblocage est ensuite gardé sur l'appareil (`localStorage`, clé `9pm_unlocked`).
 - Secret `STRIPE_KEY` (clé restreinte Stripe, lecture seule : Checkout Sessions, Customers, Subscriptions) configuré dans Cloudflare le 4 décembre 2026 (Workers & Pages > 9pm-app > Settings > Variables and Secrets). Sans ce secret, l'API répondrait `no_key` et le site débloquerait sur simple retour de Stripe.
@@ -72,7 +74,7 @@ Deux couches, sans service tiers payant :
 1. **Cloudflare Web Analytics** : visites, pages, provenance, pays, appareils. Sans cookie. Dans Cloudflare : Analytics & Logs > Web Analytics.
 2. **Mesure maison** : le site envoie des événements anonymes à `POST /api/e` ; le Worker les écrit dans la base D1 `9pm-analytics` (id `7f0cf721-cbb8-4281-a09b-aaa9a80faf32`, table `events`). Tableau de bord : **https://9pm-app.com/stats** (mot de passe donné à Hugues, seule son empreinte SHA-256 est dans `wrangler.jsonc`, variable `STATS_PW_SHA256`).
 
-Identifiants : `vid` (aléatoire, gardé dans le navigateur), `sid` (par onglet). Pays (Cloudflare) et type d'appareil ajoutés côté serveur. Aucune donnée personnelle.
+Identifiants : `vid` (aléatoire, gardé dans le navigateur), `sid` (par onglet). Le `vid` est aussi associé à la session Stripe quand un paiement est lancé (table `checkouts`). Pays (Cloudflare) et type d'appareil ajoutés côté serveur. Aucune donnée personnelle dans `events`.
 
 | Événement | Quand | Propriétés |
 |---|---|---|

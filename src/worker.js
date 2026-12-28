@@ -1,6 +1,7 @@
 // 9PM : API minimale devant le site statique.
 // - GET  /api/verify?session_id=cs_...  vérifie un paiement Stripe Checkout (Payment Link)
 // - POST /api/restore {email}           retrouve un abonnement actif ou en essai par e-mail
+// - GET  /api/access?d=<appareil>       l'appareil qui a cliqué « payer » a-t-il un abonnement actif ? (paiement fini dans un autre navigateur)
 // Sans le secret STRIPE_KEY, l'API répond 503 et le site retombe sur le déblocage simple (mode temporaire).
 
 const STRIPE = "https://api.stripe.com/v1/";
@@ -67,9 +68,28 @@ const PLANS = {
   semester: { price: "price_1UixBqCgxG3HuVAFJPkdno4e", trial: 3, link: "https://buy.stripe.com/8x26oGeK6cwbgWofaa2sM06" },
   weekly: { price: "price_1UixDwCgxG3HuVAFUyyXTCvm", trial: 0, link: "https://buy.stripe.com/4gM8wO9pM3ZF5dG8LM2sM07" },
 };
+// Chaque session de paiement est reliée à l'appareil qui a cliqué (table D1 `checkouts`) : dans TikTok ou Instagram,
+// le retour de paiement s'ouvre souvent dans un autre navigateur, et le jeu d'origine doit quand même se débloquer.
+const deviceId = (url) => { const d = url.searchParams.get("d") || ""; return /^[a-z0-9]{12,40}$/.test(d) ? d : null; };
+async function deviceSessions(env, device) {
+  if (!device || !env.DB) return [];
+  const { results } = await env.DB.prepare("SELECT session_id FROM checkouts WHERE device=? ORDER BY ts DESC LIMIT 5").bind(device).all();
+  return (await Promise.all(results.map((r) => stripe(env, `checkout/sessions/${r.session_id}?expand[]=subscription`)))).filter(Boolean);
+}
+const activeSession = (list) => list.find((s) => s.status === "complete" && s.subscription && ACTIVE.has(s.subscription.status));
+
 async function checkout(url, env) {
   const plan = PLANS[url.searchParams.get("plan")] ? url.searchParams.get("plan") : "semester", P = PLANS[plan];
   if (!env.STRIPE_KEY) return Response.redirect(P.link, 303);
+  const device = deviceId(url);
+  // Jamais deux abonnements pour le même appareil : déjà abonné = on débloque ; paiement déjà ouvert = on le reprend.
+  try {
+    const list = await deviceSessions(env, device), paid = activeSession(list);
+    if (paid) return Response.redirect(`https://9pm-app.com/?paid=1&again=1&session_id=${paid.id}`, 303);
+    const open = list.filter((s) => s.status === "open" && s.url), same = open.find((s) => s.metadata && s.metadata.plan === plan);
+    for (const s of open) if (s !== same) await fetch(`${STRIPE}checkout/sessions/${s.id}/expire`, { method: "POST", headers: { Authorization: `Bearer ${env.STRIPE_KEY}` } });
+    if (same) return Response.redirect(same.url, 303);
+  } catch (e) { console.error("checkout lookup", e); }
   const f = new URLSearchParams({
     mode: "subscription", "line_items[0][price]": P.price, "line_items[0][quantity]": "1",
     success_url: "https://9pm-app.com/?paid=1&session_id={CHECKOUT_SESSION_ID}",
@@ -82,7 +102,11 @@ async function checkout(url, env) {
     const r = await fetch(STRIPE + "checkout/sessions", { method: "POST", body: f,
       headers: { Authorization: `Bearer ${env.STRIPE_KEY}`, "content-type": "application/x-www-form-urlencoded" } });
     const s = await r.json();
-    if (r.ok && s.url) return Response.redirect(s.url, 303);
+    if (r.ok && s.url) {
+      if (device && env.DB) await env.DB.prepare("INSERT OR IGNORE INTO checkouts (session_id, device, plan, ts) VALUES (?,?,?,?)")
+        .bind(s.id, device, plan, Date.now()).run().catch((e) => console.error("checkout save", e));
+      return Response.redirect(s.url, 303);
+    }
   } catch (e) {}
   return Response.redirect(P.link, 303);
 }
@@ -100,6 +124,10 @@ async function api(url, req, env) {
       if (!s) return json({ ok: false, reason: "unknown_session" });
       const ok = s.status === "complete" && (s.payment_status === "paid" || s.payment_status === "no_payment_required");
       return json({ ok, customer: ok ? s.customer : null });
+    }
+    if (url.pathname === "/api/access") {
+      const s = activeSession(await deviceSessions(env, deviceId(url)));
+      return json({ ok: !!s, customer: s ? s.customer : null });
     }
     if (url.pathname === "/api/restore" && req.method === "POST") {
       const { email } = await req.json().catch(() => ({}));
